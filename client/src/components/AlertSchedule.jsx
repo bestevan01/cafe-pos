@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
+import { apiErrorMessage } from '../i18n/apiError';
 import StatCard from './stats/StatCard';
 import { useNotification } from '../hooks/useNotification';
 import { socket } from '../utils/socket';
@@ -22,9 +25,11 @@ import { getStoreInfo } from '../utils/storeInfo';
  * @param {{alertKey: string, title?: string, hint?: string, timesFrom?: string}} props
  *        timesFrom: managed 알림의 시각을 어디서 바꾸는지 알려줄 문구
  */
-function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
+function AlertSchedule({ alertKey, title, hint, timesFrom }) {
+    const { t } = useTranslation('schedule');
+    const shownTitle = title ?? t('alert.title');
     const { notify } = useNotification();
-    const storeName = getStoreInfo()?.label ?? '이 매장';
+    const storeName = getStoreInfo()?.label ?? t('alert.thisStore');
     const [schedules, setSchedules] = useState(/** @type {any[]} */ ([]));
     const [type, setType] = useState(/** @type {{label: string, audience: string, managed: boolean}|null} */ (null));
     const [time, setTime] = useState('09:30');
@@ -38,7 +43,7 @@ function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
             setSchedules((res.data.schedules ?? []).filter((/** @type {any} */ s) => s.alert_key === alertKey));
             setType(res.data.types?.find((/** @type {any} */ t) => t.key === alertKey) ?? null);
         } catch {
-            notify('알림 설정을 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-alerts' });
+            notify(i18n.t('schedule:alert.loadFailed'), { icon: '⚠️', dedupeKey: 'load-alerts' });
         } finally {
             setLoading(false);
         }
@@ -58,7 +63,7 @@ function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
             await axios.post('/api/admin/alerts', { alert_key: alertKey, run_at: time }, authCfg());
             await load();
         } catch (/** @type {any} */ err) {
-            notify(err?.response?.data?.message || '시각을 추가하지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('alert.addFailed')), { icon: '⚠️' });
         }
     };
 
@@ -68,7 +73,7 @@ function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
             await axios.patch(`/api/admin/alerts/${s.id}`, { is_enabled: !s.is_enabled }, authCfg());
             await load();
         } catch {
-            notify('설정을 바꾸지 못했습니다.', { icon: '⚠️' });
+            notify(t('alert.changeFailed'), { icon: '⚠️' });
         }
     };
 
@@ -77,7 +82,7 @@ function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
             await axios.patch(`/api/admin/alerts/key/${alertKey}`, { is_enabled: !allOn }, authCfg());
             await load();
         } catch {
-            notify('설정을 바꾸지 못했습니다.', { icon: '⚠️' });
+            notify(t('alert.changeFailed'), { icon: '⚠️' });
         }
     };
 
@@ -87,35 +92,35 @@ function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
             await axios.delete(`/api/admin/alerts/${s.id}`, authCfg());
             await load();
         } catch {
-            notify('시각을 지우지 못했습니다.', { icon: '⚠️' });
+            notify(t('alert.removeFailed'), { icon: '⚠️' });
         }
     };
 
     const test = async () => {
-        if (!socket.id) return notify('실시간 연결이 끊겨 있습니다.', { icon: '📡' });
+        if (!socket.id) return notify(t('alert.disconnected'), { icon: '📡' });
         try {
             // 누른 사람에게만 보낸다. 시험 삼아 누른 알림이 남의 화면에 뜨면 안 된다.
             const res = await axios.post(`/api/admin/alerts/${alertKey}/test`, { socket_id: socket.id }, authCfg());
-            if (!res.data.success) notify(res.data.message || '지금은 알릴 내용이 없습니다.', { icon: '🔔' });
+            if (!res.data.success) notify(res.data.message || t('alert.nothingToSend'), { icon: '🔔' });
         } catch {
-            notify('알림을 보내보지 못했습니다.', { icon: '⚠️' });
+            notify(t('alert.testFailed'), { icon: '⚠️' });
         }
     };
 
     // 누구에게 가는지. 대상마다 받는 방식도 다르다(근무자 알림은 푸시를 쓰지 않는다).
     const audienceText =
         type?.audience === 'staff'
-            ? `${storeName} 근무자 중 지금 앱을 열어 둔 사람에게만 갑니다. 쉬는 사람의 휴대폰은 울리지 않습니다.`
-            : `${storeName} 관리자 중 알림을 켜 둔 사람 모두에게 갑니다. 알림을 받을지는 기기마다 따로 켭니다 — 위쪽 「이 기기에서 알림 받기」에서 켜주세요.`;
+            ? t('alert.audienceStaff', { store: storeName })
+            : t('alert.audienceAdmin', { store: storeName });
 
     return (
         <StatCard
-            title={title}
+            title={shownTitle}
             icon="🔔"
             wide
             loading={loading}
             // 제목에 이미 알림 이름이 들어 있으면 부제목으로 또 쓰지 않는다('재고 조사 시각 알림'이 두 번 나왔다).
-            subtitle={type?.label && !title.includes(type.label) ? type.label : null}
+            subtitle={type?.label && !shownTitle.includes(type.label) ? type.label : null}
         >
             <style>{`
                 .as-hint { font-size: .78rem; color: var(--text-secondary, #999); margin: 0 0 12px; word-break: keep-all; line-height: 1.6; }
@@ -139,16 +144,22 @@ function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
                 <span className="grow">
                     {/* '매장 전체'라고 쓰면 모든 매장으로 읽힌다. 매장마다 서버·DB가 따로라
                         이 설정은 지금 접속한 매장에만 적용된다 — 이름을 박아 오해를 없앤다. */}
-                    <b>{managed ? (allOn ? '🔔 켜져 있습니다' : '🔕 꺼져 있습니다') : `${storeName}에만 적용됩니다`}</b>
+                    <b>
+                        {managed
+                            ? allOn
+                                ? t('alert.allOn')
+                                : t('alert.allOff')
+                            : t('alert.onlyThisStore', { store: storeName })}
+                    </b>
                     <span className="as-sub">{audienceText}</span>
                 </span>
                 {managed && schedules.length > 0 && (
                     <button className={`as-btn ${allOn ? 'ghost' : ''}`} onClick={toggleAll}>
-                        {allOn ? '끄기' : '켜기'}
+                        {allOn ? t('alert.turnOff') : t('alert.turnOn')}
                     </button>
                 )}
                 <button className="as-btn ghost" onClick={test}>
-                    지금 보내보기
+                    {t('alert.sendTest')}
                 </button>
             </div>
 
@@ -158,31 +169,36 @@ function AlertSchedule({ alertKey, title = '알림', hint, timesFrom }) {
                 <div className={`as-row ${s.is_enabled ? '' : 'as-off'}`} key={s.id}>
                     <span className="as-time">{s.run_at}</span>
                     <span className="as-state">
-                        {s.is_enabled ? '켜짐' : '꺼짐'}
-                        {s.last_fired_date ? ` · 마지막 발송 ${s.last_fired_date}` : ''}
+                        {s.is_enabled ? t('alert.on') : t('alert.off')}
+                        {s.last_fired_date ? t('alert.lastFired', { date: s.last_fired_date }) : ''}
                     </span>
                     {/* managed 알림은 시각을 여기서 바꾸지 않는다(다음 동기화 때 되돌아간다). */}
                     {!managed && (
                         <>
                             <button className="as-btn ghost" onClick={() => toggle(s)}>
-                                {s.is_enabled ? '끄기' : '켜기'}
+                                {s.is_enabled ? t('alert.turnOff') : t('alert.turnOn')}
                             </button>
                             <button className="as-btn ghost" onClick={() => remove(s)}>
-                                지우기
+                                {t('alert.remove')}
                             </button>
                         </>
                     )}
                 </div>
             ))}
             {schedules.length === 0 && (
-                <p className="as-hint">{managed ? '따라갈 시각이 아직 없습니다.' : '아직 정해진 시각이 없습니다.'}</p>
+                <p className="as-hint">{managed ? t('alert.noFollowTimes') : t('alert.noTimes')}</p>
             )}
 
             {!managed && (
                 <div className="as-add">
-                    <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="알릴 시각" />
+                    <input
+                        type="time"
+                        value={time}
+                        onChange={(e) => setTime(e.target.value)}
+                        aria-label={t('alert.timeAria')}
+                    />
                     <button className="as-btn" onClick={add}>
-                        시각 추가
+                        {t('alert.addTime')}
                     </button>
                 </div>
             )}
