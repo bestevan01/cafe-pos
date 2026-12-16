@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import { formatWon } from '../../i18n/format';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import AdminUserMenu from '../../components/AdminUserMenu';
 import Button from '../../components/ui/Button';
@@ -13,6 +15,7 @@ import { MENU_CATEGORIES, categoryLabel } from '../../utils/menuCategories';
  * @param {() => void} props.onBack
  */
 function MenuDashboard({ onBack }) {
+    const { t } = useTranslation('admin');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -54,7 +57,7 @@ function MenuDashboard({ onBack }) {
             const res = await axios.get('/api/menu', getAuthHeader());
             setMenuList(res.data);
         } catch {
-            notify('메뉴 불러오기 실패', { icon: '⚠️' });
+            notify(i18n.t('admin:menu.loadFailed'), { icon: '⚠️' });
         }
     }, [notify]);
 
@@ -69,20 +72,20 @@ function MenuDashboard({ onBack }) {
         e.preventDefault();
         try {
             await axios.post('/api/menu', formData, getAuthHeader());
-            notify('메뉴가 추가되었습니다.', { icon: '✅' });
+            notify(t('menu.added'), { icon: '✅' });
             setFormData({ name: '', price: '', type: 'coffee' });
             await fetchMenu();
         } catch {
-            notify('추가 실패', { icon: '⚠️' });
+            notify(t('menu.addFailed'), { icon: '⚠️' });
         }
     };
 
     /** @param {string} id */
     const handleDelete = async (id) => {
         if (
-            !(await confirm('정말 이 메뉴를 삭제하시겠습니까?', {
-                title: '메뉴 삭제',
-                confirmText: '삭제',
+            !(await confirm(t('menu.deleteConfirm'), {
+                title: t('menu.deleteTitle'),
+                confirmText: t('menu.delete'),
                 danger: true,
             }))
         )
@@ -91,19 +94,19 @@ function MenuDashboard({ onBack }) {
             await axios.delete(`/api/menu/${id}`, getAuthHeader());
             await fetchMenu();
         } catch {
-            notify('삭제 실패', { icon: '⚠️' });
+            notify(t('menu.deleteFailed'), { icon: '⚠️' });
         }
     };
 
     const handleUpdate = async () => {
         try {
             await axios.patch(`/api/menu/${editingId}`, formData, getAuthHeader());
-            notify('수정되었습니다.', { icon: '✅' });
+            notify(t('menu.updated'), { icon: '✅' });
             setEditingId(null);
             setFormData({ name: '', price: '', type: 'coffee' });
             await fetchMenu();
         } catch {
-            notify('수정 실패', { icon: '⚠️' });
+            notify(t('menu.updateFailed'), { icon: '⚠️' });
         }
     };
 
@@ -114,7 +117,7 @@ function MenuDashboard({ onBack }) {
             await axios.patch(`/api/menu/${menu.id}`, { is_soldout: newVal }, getAuthHeader());
             await fetchMenu();
         } catch {
-            notify('상태 변경 실패', { icon: '⚠️' });
+            notify(t('menu.statusFailed'), { icon: '⚠️' });
         }
     };
 
@@ -124,7 +127,7 @@ function MenuDashboard({ onBack }) {
         try {
             await axios.put('/api/menu/order', { ids: next.map((m) => m.id) }, getAuthHeader());
         } catch {
-            notify('순서 저장에 실패했습니다.', { icon: '⚠️' });
+            notify(t('menu.orderFailed'), { icon: '⚠️' });
             void fetchMenu(); // 서버가 진짜로 갖고 있는 순서로 되돌린다
         }
     };
@@ -281,9 +284,9 @@ function MenuDashboard({ onBack }) {
             <div className="menu-header">
                 <div className="header-left">
                     <Button variant="neutral" icon="⬅" onClick={onBack}>
-                        뒤로
+                        {t('menu.back')}
                     </Button>
-                    <h1 className="admin-page-title">📋 메뉴 관리</h1>
+                    <h1 className="admin-page-title">{t('menu.title')}</h1>
                 </div>
                 <div className="theme-wrapper">
                     <AdminUserMenu />
@@ -293,7 +296,7 @@ function MenuDashboard({ onBack }) {
             <div className="menu-content">
                 {/* 1. 입력 폼 섹션 (추가/수정) */}
                 <Card className="form-section">
-                    <h3 className="form-title">{editingId ? '✏️ 메뉴 수정' : '➕ 메뉴 추가'}</h3>
+                    <h3 className="form-title">{editingId ? t('menu.formEdit') : t('menu.formAdd')}</h3>
                     <form
                         onSubmit={
                             editingId
@@ -306,7 +309,7 @@ function MenuDashboard({ onBack }) {
                     >
                         <input
                             name="name"
-                            placeholder="메뉴 이름 (예: 카페라떼)"
+                            placeholder={t('menu.namePlaceholder')}
                             value={formData.name}
                             onChange={handleInputChange}
                             className="menu-input"
@@ -315,7 +318,7 @@ function MenuDashboard({ onBack }) {
                         <input
                             name="price"
                             type="number"
-                            placeholder="가격 (예: 3000)"
+                            placeholder={t('menu.pricePlaceholder')}
                             value={formData.price}
                             onChange={handleInputChange}
                             className="menu-input"
@@ -330,7 +333,7 @@ function MenuDashboard({ onBack }) {
                         </select>
 
                         <Button type="submit" full variant={editingId ? 'warning' : 'primary'}>
-                            {editingId ? '수정 완료' : '추가하기'}
+                            {editingId ? t('menu.submitEdit') : t('menu.submitAdd')}
                         </Button>
                         {editingId && (
                             <Button
@@ -343,7 +346,7 @@ function MenuDashboard({ onBack }) {
                                     setFormData({ name: '', price: '', type: 'coffee' });
                                 }}
                             >
-                                취소
+                                {t('menu.cancel')}
                             </Button>
                         )}
                     </form>
@@ -351,18 +354,18 @@ function MenuDashboard({ onBack }) {
 
                 {/* 2. 메뉴 리스트 섹션 */}
                 <Card className="list-section">
-                    <p className="menu-hint">⠿ 를 끌어 순서를 바꾸면 캐셔 화면의 메뉴 차례도 같이 바뀝니다.</p>
+                    <p className="menu-hint">{t('menu.hint')}</p>
                     {/* PC 테이블 뷰 — 머리글은 제자리에 두고 본문만 스크롤한다 */}
                     <div className="menu-table-scroll">
                         <table className="menu-table-view">
                             <thead>
                                 <tr>
-                                    <th className="col-grip" aria-label="순서" />
-                                    <th>이름</th>
-                                    <th>가격</th>
-                                    <th>분류</th>
-                                    <th>상태 변경</th>
-                                    <th>관리</th>
+                                    <th className="col-grip" aria-label={t('menu.colOrder')} />
+                                    <th>{t('menu.colName')}</th>
+                                    <th>{t('menu.colPrice')}</th>
+                                    <th>{t('menu.colCategory')}</th>
+                                    <th>{t('menu.colStatus')}</th>
+                                    <th>{t('menu.colManage')}</th>
                                 </tr>
                             </thead>
                             <tbody data-drag-list>
@@ -376,14 +379,14 @@ function MenuDashboard({ onBack }) {
                                         <td
                                             className="menu-grip"
                                             onPointerDown={(e) => dragStart(e, idx, menu.id)}
-                                            aria-label="끌어서 순서 변경"
+                                            aria-label={t('menu.dragAria')}
                                         >
                                             ⠿
                                         </td>
                                         <td>
                                             <strong>{menu.name}</strong>
                                         </td>
-                                        <td>{menu.price.toLocaleString()}원</td>
+                                        <td>{formatWon(menu.price)}</td>
                                         <td>
                                             <span className="badge-type">{categoryLabel(menu.type)}</span>
                                         </td>
@@ -392,18 +395,18 @@ function MenuDashboard({ onBack }) {
                                                 onClick={() => toggleSoldOut(menu)}
                                                 className={menu.is_soldout ? 'btn-soldout' : 'btn-sale'}
                                             >
-                                                {menu.is_soldout ? '🚫 품절' : '🟢 판매중'}
+                                                {menu.is_soldout ? t('menu.soldout') : t('menu.onSale')}
                                             </button>
                                         </td>
                                         <td>
                                             <button onClick={() => startEdit(menu)} className="btn-action btn-edit">
-                                                수정
+                                                {t('menu.edit')}
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(menu.id)}
                                                 className="btn-action btn-del"
                                             >
-                                                삭제
+                                                {t('menu.delete')}
                                             </button>
                                         </td>
                                     </tr>
@@ -427,7 +430,7 @@ function MenuDashboard({ onBack }) {
                                             <span
                                                 className="menu-grip"
                                                 onPointerDown={(e) => dragStart(e, idx, menu.id)}
-                                                aria-label="끌어서 순서 변경"
+                                                aria-label={t('menu.dragAria')}
                                             >
                                                 ⠿
                                             </span>
@@ -435,21 +438,21 @@ function MenuDashboard({ onBack }) {
                                         </div>
                                         <span className="badge-type">{categoryLabel(menu.type)}</span>
                                     </div>
-                                    <div className="menu-card-price">{menu.price.toLocaleString()}원</div>
+                                    <div className="menu-card-price">{formatWon(menu.price)}</div>
                                 </div>
                                 <div className="menu-card-actions">
                                     <button
                                         onClick={() => toggleSoldOut(menu)}
                                         className={menu.is_soldout ? 'btn-soldout' : 'btn-sale'}
                                     >
-                                        {menu.is_soldout ? '🚫 품절중' : '🟢 판매중'}
+                                        {menu.is_soldout ? t('menu.soldoutNow') : t('menu.onSale')}
                                     </button>
                                     <div>
                                         <button onClick={() => startEdit(menu)} className="btn-action btn-edit">
-                                            수정
+                                            {t('menu.edit')}
                                         </button>
                                         <button onClick={() => handleDelete(menu.id)} className="btn-action btn-del">
-                                            삭제
+                                            {t('menu.delete')}
                                         </button>
                                     </div>
                                 </div>
