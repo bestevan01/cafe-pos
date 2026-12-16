@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { socket } from '../utils/socket';
 import { useTheme } from '../hooks/useTheme';
 import { useNotification } from '../hooks/useNotification';
+import LanguageSubmenu from './LanguageSubmenu';
 
 /**
  * @typedef {object} AdminMenuActions
@@ -37,6 +38,7 @@ export default function AdminUserMenu({ showName = false }) {
     const { theme, setTheme } = useTheme();
     const [isOpen, setIsOpen] = useState(false);
     const [isThemeSubOpen, setIsThemeSubOpen] = useState(false);
+    const [isLangSubOpen, setIsLangSubOpen] = useState(false);
     const menuRef = useRef(/** @type {HTMLDivElement|null} */ (null));
 
     // 바깥을 누르면 닫는다. 하위 화면에서는 메뉴가 표·폼 위를 덮기 때문에 열린 채로 남으면 방해된다.
@@ -47,6 +49,7 @@ export default function AdminUserMenu({ showName = false }) {
             if (menuRef.current && !menuRef.current.contains(/** @type {Node} */ (e.target))) {
                 setIsOpen(false);
                 setIsThemeSubOpen(false);
+                setIsLangSubOpen(false);
             }
         };
         document.addEventListener('pointerdown', handle);
@@ -79,6 +82,7 @@ export default function AdminUserMenu({ showName = false }) {
     const pick = (fn) => () => {
         setIsOpen(false);
         setIsThemeSubOpen(false);
+        setIsLangSubOpen(false);
         fn();
     };
 
@@ -126,6 +130,7 @@ export default function AdminUserMenu({ showName = false }) {
                 onClick={() => {
                     setIsOpen(!isOpen);
                     setIsThemeSubOpen(false);
+                    setIsLangSubOpen(false);
                 }}
             >
                 👤<span className="btn-user-label">{userName}님 ▼</span>
@@ -136,7 +141,10 @@ export default function AdminUserMenu({ showName = false }) {
                     <div className="dropdown-theme-wrap">
                         <button
                             className="dropdown-item dropdown-theme-toggle"
-                            onClick={() => setIsThemeSubOpen(!isThemeSubOpen)}
+                            onClick={() => {
+                                setIsThemeSubOpen(!isThemeSubOpen);
+                                setIsLangSubOpen(false);
+                            }}
                         >
                             <span>🎨 테마 변경</span>
                             <span className="dropdown-sub-arrow">‹</span>
@@ -164,6 +172,13 @@ export default function AdminUserMenu({ showName = false }) {
                             </div>
                         )}
                     </div>
+                    <LanguageSubmenu
+                        open={isLangSubOpen}
+                        onToggle={() => {
+                            setIsLangSubOpen(!isLangSubOpen);
+                            setIsThemeSubOpen(false);
+                        }}
+                    />
                     <button onClick={pick(onEnterStaffMode)} className="dropdown-item">
                         🛒 캐셔/주방 화면
                     </button>

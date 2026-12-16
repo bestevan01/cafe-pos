@@ -5,6 +5,7 @@ import { useNotification } from '../../hooks/useNotification';
 import Button from '../../components/ui/Button';
 import PasswordStrength from '../../components/PasswordStrength';
 import { isStrongPassword } from '../../utils/passwordPolicy';
+import { useLanguage } from '../../hooks/useLanguage';
 
 /**
  * @param {object} props
@@ -12,6 +13,8 @@ import { isStrongPassword } from '../../utils/passwordPolicy';
  */
 function Register({ onSwitchToLogin }) {
     const { notify } = useNotification();
+    // 가입 화면에서 감지돼 보이는 언어를 새 계정의 언어로 저장한다.
+    const { language } = useLanguage();
     const [formData, setFormData] = useState({
         username: '',
         password: '',
@@ -46,7 +49,7 @@ function Register({ onSwitchToLogin }) {
             // API 전송 시 비밀번호 확인 필드는 제외
             const { confirmPassword: _confirmPassword, ...submitData } = formData;
 
-            const res = await axios.post('/api/register', submitData);
+            const res = await axios.post('/api/register', { ...submitData, language });
             if (res.data.success) {
                 notify(res.data.message, { icon: '✅' });
                 onSwitchToLogin();

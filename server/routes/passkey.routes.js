@@ -6,6 +6,7 @@ const { authenticateToken } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 const { issueToken, consumeToken } = require('../utils/ephemeralTokens');
 const { aaguidToProviderName } = require('../utils/aaguidNames');
+const { languageOrDefault } = require('../utils/languages');
 const {
     generateRegistrationOptions,
     verifyRegistrationResponse,
@@ -215,6 +216,7 @@ router.post('/passkey/login-verify', async (req, res) => {
                 username: user.username,
                 id: user.id,
                 mustChangePassword: user.must_change_password === 1,
+                language: languageOrDefault(user.language),
             });
         } else {
             res.status(400).json({

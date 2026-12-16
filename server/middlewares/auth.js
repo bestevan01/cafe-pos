@@ -36,7 +36,9 @@ const authenticateToken = (req, res, next) => {
         }
 
         try {
-            const [rows] = await pool.query('SELECT id, username, name, role FROM users WHERE id = ?', [payload.id]);
+            const [rows] = await pool.query('SELECT id, username, name, role, language FROM users WHERE id = ?', [
+                payload.id,
+            ]);
             if (rows.length === 0) {
                 // 계정이 지워졌다. 토큰은 아직 안 만료됐지만 더 이상 사용자가 아니다.
                 // 로그를 남기는 이유: 사용자에게는 '세션 만료'로만 보여서, 남기지 않으면

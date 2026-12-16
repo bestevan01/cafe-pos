@@ -188,6 +188,15 @@ async function ensureSchema() {
         }
     }
 
+    // users.language 컬럼 보장 (계정별 표시 언어, 이미 있으면 무시). 배경은 migrations/025_user_language.sql 참고.
+    try {
+        await pool.query("ALTER TABLE users ADD COLUMN language VARCHAR(5) NOT NULL DEFAULT 'ko'");
+    } catch (/** @type {any} */ err) {
+        if (err.code !== 'ER_DUP_FIELDNAME') {
+            console.error('⚠️ [DB] users.language 컬럼 추가 실패 (수동 마이그레이션 필요):', err.message);
+        }
+    }
+
     // 단기·1회용 토큰 저장소 (WebAuthn 챌린지 등). 메모리 대신 DB로 재시작/스케일아웃 대비.
     try {
         await pool.query(`

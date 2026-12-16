@@ -1,0 +1,10 @@
+{
+  "language": {
+    "menu": "Language",
+    "title": "Choose language",
+    "saveFailed": "Could not save your language. It changed on this device only."
+  },
+  "format": {
+    "won": "₩{{value}}"
+  }
+}

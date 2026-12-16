@@ -27,6 +27,9 @@ import { openAdminView, resetAdminViews } from './hooks/useAdminView';
 import { useTheme } from './hooks/useTheme';
 import { useNotification } from './hooks/useNotification';
 import { suppressAutoPasskeyOnce } from './utils/loginMemory';
+import LanguageSubmenu from './components/LanguageSubmenu';
+import { applyLanguage } from './i18n';
+import { DEFAULT_LANGUAGE, detectDeviceLanguage } from './i18n/languages';
 
 // 토큰은 멀쩡한데 소켓 핸드셰이크만 계속 거부당할 때 재연결을 몇 번까지 시도할지.
 // 상한이 없으면 '거부 → 확인 → 재연결 → 거부'가 끝없이 돈다.
@@ -76,7 +79,15 @@ function App() {
     const [isProfileVerified, setIsProfileVerified] = useState(false);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const { theme, setTheme } = useTheme(); // 모바일 드롭다운의 테마 선택용
+
+    // 표시 언어: 로그인 전(로그인·회원가입 화면)에는 기기 언어를 감지해 쓰고(저장하지 않는다),
+    // 로그인한 뒤에는 계정에 저장된 언어를 쓴다. 로그아웃하면 다시 기기 언어로 돌아간다.
+    const accountLanguage = auth.isLoggedIn ? (auth.user?.language ?? DEFAULT_LANGUAGE) : null;
+    useEffect(() => {
+        void applyLanguage(accountLanguage ?? detectDeviceLanguage());
+    }, [accountLanguage]);
     const [isThemeSubOpen, setIsThemeSubOpen] = useState(false); // 테마 하위 메뉴(왼쪽 플라이아웃)
+    const [isLangSubOpen, setIsLangSubOpen] = useState(false); // 언어 하위 메뉴(테마와 동시에 열리지 않는다)
 
     // 소켓 인증 거부를 HTTP로 되묻는 중인지. 재연결이 몰아칠 때 확인 요청이 겹치는 것을 막는다.
     const authCheckingRef = useRef(false);
@@ -561,6 +572,7 @@ function App() {
                             onClick={() => {
                                 setIsDropdownOpen(!isDropdownOpen);
                                 setIsThemeSubOpen(false);
+                                setIsLangSubOpen(false);
                             }}
                         >
                             👤 {auth.user.name}님 ▼
@@ -572,7 +584,10 @@ function App() {
                                 <div className="dropdown-theme-wrap">
                                     <button
                                         className="dropdown-item dropdown-theme-toggle"
-                                        onClick={() => setIsThemeSubOpen(!isThemeSubOpen)}
+                                        onClick={() => {
+                                            setIsThemeSubOpen(!isThemeSubOpen);
+                                            setIsLangSubOpen(false);
+                                        }}
                                     >
                                         <span>🎨 테마 변경</span>
                                         <span className="dropdown-sub-arrow">‹</span>
@@ -600,6 +615,13 @@ function App() {
                                         </div>
                                     )}
                                 </div>
+                                <LanguageSubmenu
+                                    open={isLangSubOpen}
+                                    onToggle={() => {
+                                        setIsLangSubOpen(!isLangSubOpen);
+                                        setIsThemeSubOpen(false);
+                                    }}
+                                />
                                 {auth.user.role === 'admin' && adminStaffMode && (
                                     <button
                                         onClick={() => {

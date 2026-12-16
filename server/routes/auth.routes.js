@@ -8,6 +8,8 @@ const { generateTempPassword } = require('../utils/tempPassword');
 const debugInfo = require('../utils/debugInfo');
 const { loginRateLimiter, recordLoginFailure, recordLoginSuccess } = require('../middlewares/loginRateLimit');
 const { isStrongPassword, PASSWORD_POLICY_MESSAGE } = require('../utils/passwordPolicy');
+const { parseLanguage, languageOrDefault } = require('../utils/languages');
+const { fail } = require('../utils/apiError');
 const { releaseKitchenOnLogout, forgetOnLogout } = require('../sockets/socketHandlers');
 
 const JWT_SECRET = /** @type {string} */ (process.env.JWT_SECRET);
@@ -46,6 +48,8 @@ function disconnectUserSockets(req, userId) {
 router.post('/register', async (req, res) => {
     const { password, name } = req.body;
     const username = normalizeUsername(req.body.username);
+    // 가입 화면이 기기 언어를 감지해 보낸다. 없거나 모르는 값이면 기본 언어(ko)로 둔다.
+    const language = parseLanguage(req.body.language) ?? 'ko';
     try {
         if (!username) {
             return res.status(400).json({ success: false, message: '아이디를 입력해주세요.' });
@@ -60,11 +64,12 @@ router.post('/register', async (req, res) => {
             return res.status(409).json({ success: false, message: '이미 사용 중인 아이디입니다.' });
         }
         const hashedPassword = await bcrypt.hash(password, 10);
-        await pool.query('INSERT INTO users (username, password, name, role) VALUES (?, ?, ?, ?)', [
+        await pool.query('INSERT INTO users (username, password, name, role, language) VALUES (?, ?, ?, ?, ?)', [
             username,
             hashedPassword,
             name,
             'pending',
+            language,
         ]);
         res.json({ success: true, message: '가입 신청 완료 (관리자에게 가입 승인을 요청하세요.)' });
     } catch (/** @type {any} */ err) {
@@ -112,6 +117,7 @@ router.post('/login', loginRateLimiter, async (req, res) => {
             id: user.id,
             // 관리자가 임시 비밀번호를 발급한 계정이면 클라이언트가 변경 화면을 강제로 띄운다.
             mustChangePassword: user.must_change_password === 1,
+            language: languageOrDefault(user.language),
         });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 POST /api/login 에러] 시도 아이디: ${username}`, err);
@@ -148,6 +154,24 @@ router.post('/logout', authenticateToken, (req, res) => {
     releaseKitchenOnLogout(req.user.username, socketId);
     forgetOnLogout(req.user.id);
     res.json({ success: true });
+});
+
+/**
+ * 내 표시 언어를 바꾼다. 본인 것만 바꿀 수 있다(인증된 사용자 ID 사용).
+ * 푸시 알림 같은 서버 발송 문구도 이 값을 따른다.
+ */
+router.patch('/me/language', authenticateToken, async (req, res) => {
+    const language = parseLanguage(req.body?.language);
+    if (!language) {
+        return fail(res, 400, 'invalid_language', '지원하지 않는 언어입니다.', { supported: 'ko, en, vi' });
+    }
+    try {
+        await pool.query('UPDATE users SET language = ? WHERE id = ?', [language, req.user.id]);
+        res.json({ success: true, language });
+    } catch (/** @type {any} */ err) {
+        console.error('[🔥 PATCH /api/me/language 에러]', err);
+        fail(res, 500, 'server_error', '서버 에러');
+    }
 });
 
 router.patch('/users/:id/password', authenticateToken, async (req, res) => {

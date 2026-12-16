@@ -1,0 +1,10 @@
+{
+  "language": {
+    "menu": "Ngôn ngữ",
+    "title": "Chọn ngôn ngữ",
+    "saveFailed": "Không thể lưu ngôn ngữ. Chỉ thay đổi trên thiết bị này."
+  },
+  "format": {
+    "won": "{{value}} ₩"
+  }
+}

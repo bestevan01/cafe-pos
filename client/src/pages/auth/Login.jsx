@@ -91,6 +91,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                 id: data.id,
                 // 관리자가 임시 비밀번호를 발급한 계정이면 App이 변경 화면을 강제로 띄운다.
                 mustChangePassword: Boolean(data.mustChangePassword),
+                language: data.language,
             }),
         );
         writeLastMethod(method);

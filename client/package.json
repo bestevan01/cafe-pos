@@ -7,14 +7,17 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^13.2.2",
     "axios": "^1.15.0",
     "framer-motion": "^12.23.26",
+    "i18next": "^27.2.13",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "react-i18next": "^18.0.3",
     "socket.io-client": "^4.8.3",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
