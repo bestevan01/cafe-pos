@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { socket } from '../../utils/socket';
 import { useNotification } from '../../hooks/useNotification';
 import StoreBadge from '../../components/StoreBadge';
@@ -12,6 +13,7 @@ import StoreBadge from '../../components/StoreBadge';
  * @param {boolean} props.isAdmin  관리자는 1인 제한 예외
  */
 function RoleSelection({ onSelectRole, isCashierTaken, cashierUserName, kitchenUserCount, isAdmin }) {
+    const { t } = useTranslation('pos');
     const { notify } = useNotification();
     const cashierClaimedHandlerRef = useRef(/** @type {((success: boolean) => void)|null} */ (null));
 
@@ -33,7 +35,7 @@ function RoleSelection({ onSelectRole, isCashierTaken, cashierUserName, kitchenU
         /** @param {boolean} success */
         const handleCashierClaimed = (success) => {
             if (success) onSelectRole('cashier');
-            else notify('이미 다른 사람이 캐셔를 보고 있습니다!', { icon: '⚠️' });
+            else notify(t('role.cashierTaken'), { icon: '⚠️' });
         };
         cashierClaimedHandlerRef.current = handleCashierClaimed;
         socket.once('cashier_claimed', handleCashierClaimed);
@@ -105,21 +107,21 @@ function RoleSelection({ onSelectRole, isCashierTaken, cashierUserName, kitchenU
             </style>
 
             <StoreBadge />
-            <h1 className="role-title">역할을 선택해주세요</h1>
+            <h1 className="role-title">{t('role.title')}</h1>
 
             <div className="role-grid">
                 {/* 1. 캐셔 버튼 */}
                 <button onClick={handleCashierClick} disabled={isCashierTaken && !isAdmin} className="role-card">
                     <div className="role-content-wrapper">
                         <div className="role-icon">🛒</div>
-                        <h2 className="role-name">캐셔 (주문)</h2>
+                        <h2 className="role-name">{t('role.cashier')}</h2>
                         {isCashierTaken ? (
                             <p className={`role-status ${isAdmin ? 'status-green' : 'status-red'}`}>
-                                {cashierUserName ? `${cashierUserName}님 사용 중` : '사용 중...'}
-                                {isAdmin && ' (관리자 진입 가능)'}
+                                {cashierUserName ? t('role.inUseBy', { name: cashierUserName }) : t('role.inUse')}
+                                {isAdmin && t('role.adminCanEnter')}
                             </p>
                         ) : (
-                            <p className="role-status status-green">선택 가능</p>
+                            <p className="role-status status-green">{t('role.available')}</p>
                         )}
                     </div>
                 </button>
@@ -128,9 +130,11 @@ function RoleSelection({ onSelectRole, isCashierTaken, cashierUserName, kitchenU
                 <button onClick={() => onSelectRole('kitchen')} className="role-card">
                     <div className="role-content-wrapper">
                         <div className="role-icon">👨‍🍳</div>
-                        <h2 className="role-name">주방 (조리)</h2>
+                        <h2 className="role-name">{t('role.kitchen')}</h2>
                         <p className="role-status status-green">
-                            {kitchenUserCount > 0 ? `${kitchenUserCount}명 접속 중` : '대기 중'}
+                            {kitchenUserCount > 0
+                                ? t('role.kitchenCount', { count: kitchenUserCount })
+                                : t('role.standby')}
                         </p>
                     </div>
                 </button>

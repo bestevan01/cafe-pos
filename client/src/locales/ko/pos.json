@@ -1,0 +1,14 @@
+{
+  "role": {
+    "title": "역할을 선택해주세요",
+    "cashier": "캐셔 (주문)",
+    "kitchen": "주방 (조리)",
+    "cashierTaken": "이미 다른 사람이 캐셔를 보고 있습니다!",
+    "inUseBy": "{{name}}님 사용 중",
+    "inUse": "사용 중...",
+    "adminCanEnter": " (관리자 진입 가능)",
+    "available": "선택 가능",
+    "kitchenCount": "{{count}}명 접속 중",
+    "standby": "대기 중"
+  }
+}

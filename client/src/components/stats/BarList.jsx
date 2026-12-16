@@ -1,3 +1,5 @@
+import { formatWon } from '../../i18n/format';
+
 /**
  * 가로 막대 랭킹 차트. "이름 → 값" 데이터를 순위로 보여준다 (메뉴 순위 등 재사용).
  *
@@ -43,7 +45,7 @@ function BarList({ data = [], label, value, sublabel, highlightTop = 0, max }) {
                                 {highlightTop > 0 && <span className="barlist-rank">{i + 1}</span>}
                                 {label(d)}
                             </span>
-                            <span className="barlist-value">{sublabel ? sublabel(d) : `${v.toLocaleString()}원`}</span>
+                            <span className="barlist-value">{sublabel ? sublabel(d) : formatWon(v)}</span>
                         </div>
                         <div className="barlist-track">
                             <div

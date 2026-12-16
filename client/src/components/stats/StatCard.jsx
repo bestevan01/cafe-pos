@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 /**
  * 통계 카드 셸. 제목/아이콘/부제목 + 로딩·빈 상태를 일관되게 처리한다.
  * 본문(children)에 아무 차트나 넣으면 된다.
@@ -16,6 +18,7 @@
  * @param {import('react').ReactNode} [props.children]        카드 본문(차트 등)
  */
 function StatCard({ title, icon, subtitle, loading = false, empty = false, wide = false, children }) {
+    const { t } = useTranslation('common');
     return (
         <div className="stat-card" style={wide ? { gridColumn: '1 / -1' } : undefined}>
             <style>{`
@@ -49,12 +52,12 @@ function StatCard({ title, icon, subtitle, loading = false, empty = false, wide 
                 {loading ? (
                     <div className="stat-card-state">
                         <div className="stat-card-spinner" />
-                        <span>불러오는 중...</span>
+                        <span>{t('status.loading')}</span>
                     </div>
                 ) : empty ? (
                     <div className="stat-card-state">
                         <span style={{ fontSize: '1.8rem' }}>📭</span>
-                        <span>데이터가 없습니다</span>
+                        <span>{t('status.noData')}</span>
                     </div>
                 ) : (
                     children

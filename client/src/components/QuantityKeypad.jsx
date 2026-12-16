@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /**
  * 숫자를 직접 넣는 키패드. 잔 수와 잔별 추가 샷 수에 함께 쓴다.
@@ -17,7 +18,9 @@ import { useEffect, useState } from 'react';
  * @param {(next: number) => void} props.onSubmit
  * @param {() => void} props.onClose
  */
-function QuantityKeypad({ menuName, hint = '잔 수를 입력하세요', current, onSubmit, onClose }) {
+function QuantityKeypad({ menuName, hint, current, onSubmit, onClose }) {
+    const { t } = useTranslation('common');
+    const hintText = hint ?? t('keypad.defaultHint');
     // null = 아직 아무 키도 안 눌렀다(현재 잔 수를 그대로 보여주는 중).
     // '' = 눌러서 지웠다(0). 이 둘을 한 값으로 뭉치면, n잔이 있는 상태에서 C를 눌러도
     // 화면이 현재값 그대로라 아무 반응이 없어 보인다.
@@ -87,11 +90,11 @@ function QuantityKeypad({ menuName, hint = '잔 수를 입력하세요', current
                 className="qk-box"
                 role="dialog"
                 aria-modal="true"
-                aria-label={hint}
+                aria-label={hintText}
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="qk-menu">{menuName}</div>
-                <div className="qk-hint">{hint}</div>
+                <div className="qk-hint">{hintText}</div>
                 <div className={`qk-display ${untouched ? 'untouched' : ''}`}>{shown}</div>
 
                 <div className="qk-grid">
@@ -113,10 +116,10 @@ function QuantityKeypad({ menuName, hint = '잔 수를 입력하세요', current
 
                 <div className="qk-actions">
                     <button type="button" className="qk-btn qk-cancel" onClick={onClose}>
-                        취소
+                        {t('actions.cancel')}
                     </button>
                     <button type="button" className="qk-btn qk-ok" onClick={() => onSubmit(next)}>
-                        확인
+                        {t('actions.confirm')}
                     </button>
                 </div>
             </div>

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { socket } from '../utils/socket';
 import { useTheme } from '../hooks/useTheme';
 import { useNotification } from '../hooks/useNotification';
@@ -33,6 +34,7 @@ export function AdminMenuProvider({ children, ...actions }) {
  * @param {{showName?: boolean}} props
  */
 export default function AdminUserMenu({ showName = false }) {
+    const { t } = useTranslation('common');
     const actions = useContext(AdminMenuContext);
     const { notify, confirm } = useNotification();
     const { theme, setTheme } = useTheme();
@@ -61,19 +63,21 @@ export default function AdminUserMenu({ showName = false }) {
 
     // 데드 스위치: 캐셔 잠금이 꼬여 아무도 접속하지 못할 때 강제 해제
     const handleForceReleaseCashier = async () => {
-        const ok = await confirm(
-            '현재 정상적으로 캐셔를 사용 중인 직원이 있다면 충돌할 수 있습니다.\n' +
-                '캐셔 자리가 멈춰서 아무도 접속하지 못할 때만 사용하세요.',
-            { title: '🚨 캐셔 잠금 강제 해제', confirmText: '강제 해제', danger: true },
-        );
+        const ok = await confirm(t('menu.forceReleaseConfirm'), {
+            title: t('menu.forceReleaseTitle'),
+            confirmText: t('menu.forceReleaseButton'),
+            danger: true,
+        });
         if (!ok) return;
 
         socket.emit(
             'force_release_cashier',
             /** @param {any} res */ (res) => {
-                if (res?.success)
-                    notify('캐셔 잠금을 해제했습니다. 이제 직원이 캐셔로 접속할 수 있습니다.', { icon: '✅' });
-                else notify('해제 실패: ' + (res?.message || '알 수 없는 오류'), { icon: '⚠️' });
+                if (res?.success) notify(t('menu.forceReleaseDone'), { icon: '✅' });
+                else
+                    notify(t('menu.forceReleaseFailed', { message: res?.message || t('menu.unknownError') }), {
+                        icon: '⚠️',
+                    });
             },
         );
     };
@@ -125,15 +129,15 @@ export default function AdminUserMenu({ showName = false }) {
 
             <button
                 className="btn-user-dropdown"
-                aria-label={`${userName}님 메뉴`}
-                title={`${userName}님 메뉴`}
+                aria-label={t('menu.userAria', { name: userName })}
+                title={t('menu.userAria', { name: userName })}
                 onClick={() => {
                     setIsOpen(!isOpen);
                     setIsThemeSubOpen(false);
                     setIsLangSubOpen(false);
                 }}
             >
-                👤<span className="btn-user-label">{userName}님 ▼</span>
+                👤<span className="btn-user-label">{t('menu.userLabel', { name: userName })}</span>
             </button>
 
             {isOpen && (
@@ -146,7 +150,7 @@ export default function AdminUserMenu({ showName = false }) {
                                 setIsLangSubOpen(false);
                             }}
                         >
-                            <span>🎨 테마 변경</span>
+                            <span>{t('menu.theme')}</span>
                             <span className="dropdown-sub-arrow">‹</span>
                         </button>
                         {isThemeSubOpen && (
@@ -155,19 +159,19 @@ export default function AdminUserMenu({ showName = false }) {
                                     className={`dropdown-item ${theme === 'light' ? 'active' : ''}`}
                                     onClick={() => setTheme('light')}
                                 >
-                                    ☀️ 라이트 모드
+                                    {t('menu.themeLight')}
                                 </button>
                                 <button
                                     className={`dropdown-item ${theme === 'dark' ? 'active' : ''}`}
                                     onClick={() => setTheme('dark')}
                                 >
-                                    🌙 다크 모드
+                                    {t('menu.themeDark')}
                                 </button>
                                 <button
                                     className={`dropdown-item ${theme === 'system' ? 'active' : ''}`}
                                     onClick={() => setTheme('system')}
                                 >
-                                    💻 시스템 설정
+                                    {t('menu.themeSystem')}
                                 </button>
                             </div>
                         )}
@@ -180,19 +184,19 @@ export default function AdminUserMenu({ showName = false }) {
                         }}
                     />
                     <button onClick={pick(onEnterStaffMode)} className="dropdown-item">
-                        🛒 캐셔/주방 화면
+                        {t('menu.staffScreen')}
                     </button>
                     <button onClick={pick(onEditProfile)} className="dropdown-item">
-                        ⚙️ 내 정보
+                        {t('menu.profile')}
                     </button>
                     <button onClick={pick(onOpenAlerts)} className="dropdown-item">
-                        🔔 알림 설정
+                        {t('menu.alerts')}
                     </button>
                     <button onClick={pick(() => void handleForceReleaseCashier())} className="dropdown-item danger">
-                        🚨 캐셔 강제 해제
+                        {t('menu.forceRelease')}
                     </button>
                     <button onClick={pick(onLogout)} className="dropdown-item logout">
-                        🚪 로그아웃
+                        {t('menu.logout')}
                     </button>
                 </div>
             )}

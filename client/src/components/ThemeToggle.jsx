@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
 
 export default function ThemeToggle() {
+    const { t } = useTranslation('common');
     const { theme, setTheme } = useTheme(); // 전역 공용 스토어
     const [isOpen, setIsOpen] = useState(false);
     const [menuStyle, setMenuStyle] = useState(
@@ -118,7 +120,7 @@ export default function ThemeToggle() {
                 `}
             </style>
 
-            <button className="theme-trigger-btn" onClick={() => setIsOpen(!isOpen)} title="테마 설정">
+            <button className="theme-trigger-btn" onClick={() => setIsOpen(!isOpen)} title={t('theme.settings')}>
                 {getCurrentIcon()}
             </button>
 
@@ -128,19 +130,19 @@ export default function ThemeToggle() {
                         className={`theme-menu-item ${theme === 'light' ? 'active' : ''}`}
                         onClick={() => setTheme('light')}
                     >
-                        <span>☀️</span> 라이트 모드
+                        <span>☀️</span> {t('theme.light')}
                     </button>
                     <button
                         className={`theme-menu-item ${theme === 'dark' ? 'active' : ''}`}
                         onClick={() => setTheme('dark')}
                     >
-                        <span>🌙</span> 다크 모드
+                        <span>🌙</span> {t('theme.dark')}
                     </button>
                     <button
                         className={`theme-menu-item ${theme === 'system' ? 'active' : ''}`}
                         onClick={() => setTheme('system')}
                     >
-                        <span>💻</span> 시스템 설정
+                        <span>💻</span> {t('theme.system')}
                     </button>
                 </div>
             )}

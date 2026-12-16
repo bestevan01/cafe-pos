@@ -1,3 +1,5 @@
+import { formatNumber, formatCompact, formatWon } from '../../i18n/format';
+
 /**
  * 막대 추이 차트. "구간(시간/요일 등) → 값"을 보여준다 (시간대 매출 등 재사용).
  * - PC: 세로 막대 (가로 스크롤)
@@ -16,7 +18,7 @@
 function BarChart({ data = [], label, value, color = '#42a5f5', height = 240 }) {
     const maxVal = Math.max(...data.map((d) => Number(value(d)) || 0), 1);
     /** @param {number} v */
-    const fmt = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}만` : v.toLocaleString());
+    const fmt = (v) => (v >= 10000 ? formatCompact(v) : formatNumber(v));
 
     return (
         <div className="barchart">
@@ -51,7 +53,7 @@ function BarChart({ data = [], label, value, color = '#42a5f5', height = 240 }) 
                     {data.map((d, i) => {
                         const v = Number(value(d)) || 0;
                         return (
-                            <div key={i} className="barchart-col" title={`${v.toLocaleString()}원`}>
+                            <div key={i} className="barchart-col" title={formatWon(v)}>
                                 <div className="barchart-val">{fmt(v)}</div>
                                 <div className="barchart-wrap">
                                     <div
@@ -77,7 +79,7 @@ function BarChart({ data = [], label, value, color = '#42a5f5', height = 240 }) 
                         <div key={i} className="bch-row">
                             <div className="bch-top">
                                 <span className="bch-label">{label(d)}</span>
-                                <span className="bch-value">{v.toLocaleString()}원</span>
+                                <span className="bch-value">{formatWon(v)}</span>
                             </div>
                             <div className="bch-track">
                                 <div

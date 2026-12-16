@@ -2,6 +2,8 @@ import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { NotificationContext } from '../hooks/useNotification';
 
 /**
@@ -22,6 +24,7 @@ let idCounter = 0;
  * @param {import('react').ReactNode} props.children
  */
 export function NotificationProvider({ children }) {
+    const { t: tr } = useTranslation('common'); // 안쪽 map의 t(토스트)와 이름이 겹쳐 tr로 쓴다
     const [toasts, setToasts] = useState(
         /** @type {{id: number, message: import('react').ReactNode, icon?: *, title?: string, loading?: boolean, onClick?: () => void}[]} */ ([]),
     );
@@ -105,9 +108,9 @@ export function NotificationProvider({ children }) {
             new Promise((resolve) => {
                 setConfirmState({
                     message,
-                    title: options.title ?? '확인',
-                    confirmText: options.confirmText ?? '확인',
-                    cancelText: options.cancelText ?? '취소',
+                    title: options.title ?? i18n.t('common:dialog.title'),
+                    confirmText: options.confirmText ?? i18n.t('common:actions.confirm'),
+                    cancelText: options.cancelText ?? i18n.t('common:actions.cancel'),
                     danger: options.danger ?? false,
                     resolve,
                 });
@@ -168,15 +171,14 @@ export function NotificationProvider({ children }) {
             if (showTimer || toastId != null) return; // 이미 진행 중이면 중복 시작 안 함
             showTimer = setTimeout(() => {
                 showTimer = null;
-                toastId = notify('서버 응답을 기다리는 중이에요...', {
+                toastId = notify(i18n.t('common:dialog.waiting'), {
                     loading: true,
-                    title: '잠시만 기다려주세요',
+                    title: i18n.t('common:dialog.waitTitle'),
                     duration: 0,
                 });
                 escalateTimer = setTimeout(() => {
                     escalateTimer = null;
-                    if (toastId != null)
-                        update(toastId, { message: '서버를 깨우는 중이에요. 최대 1분 정도 걸릴 수 있어요 ☕' });
+                    if (toastId != null) update(toastId, { message: i18n.t('common:dialog.waking') });
                 }, ESCALATE_DELAY - SHOW_DELAY);
             }, SHOW_DELAY);
         };
@@ -369,7 +371,7 @@ export function NotificationProvider({ children }) {
                                                 e.stopPropagation();
                                                 removeToast(t.id);
                                             }}
-                                            aria-label="닫기"
+                                            aria-label={tr('actions.close')}
                                         >
                                             ×
                                         </button>

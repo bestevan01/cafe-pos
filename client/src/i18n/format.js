@@ -22,6 +22,15 @@ export function formatNumber(n, options) {
 }
 
 /**
+ * 큰 수를 줄여 쓴다. 1.2만(ko) / 12K(en) / 12 N(vi). 막대그래프 축처럼 자리가 좁은 곳에 쓴다.
+ * 줄이는 단위는 언어마다 다르므로(만 / 천) 직접 나누지 않고 Intl에 맡긴다.
+ * @param {number|string} n
+ */
+export function formatCompact(n) {
+    return new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n));
+}
+
+/**
  * 금액. 통화는 항상 원화이며 환산하지 않는다 — 언어가 바뀌어도 값은 그대로다.
  * 기호의 위치·모양(1,000원 / ₩1,000 / 1.000 ₩)은 common.json의 format.won에서 언어별로 정한다.
  * @param {number|string} n

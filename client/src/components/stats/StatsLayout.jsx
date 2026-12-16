@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import Button from '../ui/Button';
 
 /**
@@ -17,6 +18,7 @@ import Button from '../ui/Button';
  * @param {import('react').ReactNode} props.children
  */
 function StatsLayout({ title, onBack, actions, pageActions, summary, children }) {
+    const { t } = useTranslation('common');
     return (
         <div className="stats-layout">
             <style>{`
@@ -57,7 +59,7 @@ function StatsLayout({ title, onBack, actions, pageActions, summary, children })
             <div className="stats-layout-header">
                 <div className="stats-layout-left">
                     <Button variant="neutral" icon="⬅" onClick={onBack}>
-                        뒤로
+                        {t('actions.backShort')}
                     </Button>
                     <h1 className="admin-page-title">{title}</h1>
                 </div>

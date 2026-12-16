@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
 import { socket, onResync } from './utils/socket';
 
 // Pages & Components
@@ -28,7 +29,7 @@ import { useTheme } from './hooks/useTheme';
 import { useNotification } from './hooks/useNotification';
 import { suppressAutoPasskeyOnce } from './utils/loginMemory';
 import LanguageSubmenu from './components/LanguageSubmenu';
-import { applyLanguage } from './i18n';
+import i18n, { applyLanguage } from './i18n';
 import { DEFAULT_LANGUAGE, detectDeviceLanguage } from './i18n/languages';
 
 // 토큰은 멀쩡한데 소켓 핸드셰이크만 계속 거부당할 때 재연결을 몇 번까지 시도할지.
@@ -36,6 +37,7 @@ import { DEFAULT_LANGUAGE, detectDeviceLanguage } from './i18n/languages';
 const SOCKET_AUTH_MAX_RETRY = 3;
 
 function App() {
+    const { t } = useTranslation('common');
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
     // ---------------------------------------------------------
@@ -141,7 +143,7 @@ function App() {
 
     // 사용자가 직접 로그아웃 버튼을 눌렀을 때 (자동/세션만료 경로와 구분해 성공 안내)
     const handleManualLogout = useCallback(() => {
-        notify('로그아웃되었습니다.', { icon: '👋' });
+        notify(i18n.t('common:app.loggedOut'), { icon: '👋' });
         // 직접 로그아웃했다면 교대 등으로 다른 사람이 쓸 수 있으니, 로그인 화면에서
         // 이전 사용자의 패스키를 자동 호출하지 않는다. 자동/세션만료 로그아웃은
         // 같은 사람이 돌아오는 상황이라 그대로 자동 호출한다.
@@ -150,7 +152,7 @@ function App() {
     }, [handleLogout, notify]);
 
     const handleAutoLogout = useCallback(() => {
-        notify('보안을 위해 1시간 동안 활동이 없어 자동 로그아웃되었습니다.', { icon: '🔒' });
+        notify(i18n.t('common:app.autoLoggedOut'), { icon: '🔒' });
         handleLogout();
     }, [handleLogout, notify]);
 
@@ -185,7 +187,7 @@ function App() {
     // REST 401(만료·무효 토큰) 전역 처리: axios 인터셉터가 보낸 'app:session-expired'를 받아 재로그인 유도
     useEffect(() => {
         const onExpired = () => {
-            notify('세션이 만료되었습니다. 다시 로그인해주세요.', { icon: '🔒' });
+            notify(i18n.t('common:app.sessionExpired'), { icon: '🔒' });
             handleLogout();
         };
         window.addEventListener('app:session-expired', onExpired);
@@ -236,7 +238,7 @@ function App() {
                     socket.connect();
                 } else {
                     // 계속 거부당한다. 로그아웃시키지는 않는다 — 주문·조회는 HTTP로 계속 된다.
-                    notify('실시간 연결이 불안정합니다. 화면을 새로고침해주세요.', {
+                    notify(i18n.t('common:app.socketUnstable'), {
                         icon: '📡',
                         dedupeKey: 'socket-auth',
                     });
@@ -343,7 +345,7 @@ function App() {
         const handleReclaimResult = (success) => {
             if (!success) {
                 // 끊긴 사이 다른 사용자(다른 계정)가 선점한 경우 — 역할 선택으로 복귀
-                notify('연결이 끊긴 사이 다른 기기가 캐셔를 선점했습니다.', { icon: '⚠️' });
+                notify(i18n.t('common:app.cashierTakenWhileAway'), { icon: '⚠️' });
                 setMyRole(null);
             }
         };
@@ -540,13 +542,13 @@ function App() {
                             }}
                             className="btn-global-action btn-back-role"
                         >
-                            ⬅ 역할 변경
+                            {t('app.changeRole')}
                         </button>
                     )}
 
                     {myRole === 'cashier' && (
                         <button onClick={() => setShowSettlement(true)} className="btn-global-action btn-settle">
-                            💰 시재 점검
+                            {t('app.settlement')}
                         </button>
                     )}
 
@@ -554,14 +556,14 @@ function App() {
                         캐셔로 들어간 사람만 닿을 수 있으므로, 역할을 고르기 전 화면에 둔다. */}
                     {!myRole && (
                         <button onClick={() => setShowHygiene(true)} className="btn-global-action btn-hygiene">
-                            🧼 위생 점검
+                            {t('app.hygiene')}
                         </button>
                     )}
 
                     {/* 재고 조사도 역할과 무관하다. 위생 점검과 같은 자리에 둔다. */}
                     {!myRole && (
                         <button onClick={() => setShowInventory(true)} className="btn-global-action btn-inventory">
-                            📦 재고 조사
+                            {t('app.inventory')}
                         </button>
                     )}
 
@@ -575,7 +577,7 @@ function App() {
                                 setIsLangSubOpen(false);
                             }}
                         >
-                            👤 {auth.user.name}님 ▼
+                            👤 {t('menu.userLabel', { name: auth.user.name })}
                         </button>
 
                         {/* 드롭다운 열렸을 때 나오는 메뉴들 */}
@@ -589,7 +591,7 @@ function App() {
                                             setIsLangSubOpen(false);
                                         }}
                                     >
-                                        <span>🎨 테마 변경</span>
+                                        <span>{t('menu.theme')}</span>
                                         <span className="dropdown-sub-arrow">‹</span>
                                     </button>
                                     {isThemeSubOpen && (
@@ -598,19 +600,19 @@ function App() {
                                                 className={`dropdown-item ${theme === 'light' ? 'active' : ''}`}
                                                 onClick={() => setTheme('light')}
                                             >
-                                                ☀️ 라이트 모드
+                                                {t('menu.themeLight')}
                                             </button>
                                             <button
                                                 className={`dropdown-item ${theme === 'dark' ? 'active' : ''}`}
                                                 onClick={() => setTheme('dark')}
                                             >
-                                                🌙 다크 모드
+                                                {t('menu.themeDark')}
                                             </button>
                                             <button
                                                 className={`dropdown-item ${theme === 'system' ? 'active' : ''}`}
                                                 onClick={() => setTheme('system')}
                                             >
-                                                💻 시스템 설정
+                                                {t('menu.themeSystem')}
                                             </button>
                                         </div>
                                     )}
@@ -633,7 +635,7 @@ function App() {
                                         }}
                                         className="dropdown-item"
                                     >
-                                        🛡️ 관리자 대시보드
+                                        {t('menu.adminDashboard')}
                                     </button>
                                 )}
                                 <button
@@ -643,7 +645,7 @@ function App() {
                                     }}
                                     className="dropdown-item"
                                 >
-                                    ⚙️ 내 정보
+                                    {t('menu.profile')}
                                 </button>
                                 <button
                                     onClick={() => {
@@ -652,7 +654,7 @@ function App() {
                                     }}
                                     className="dropdown-item"
                                 >
-                                    🔔 알림 설정
+                                    {t('menu.alerts')}
                                 </button>
                                 <button
                                     onClick={() => {
@@ -661,7 +663,7 @@ function App() {
                                     }}
                                     className="dropdown-item logout"
                                 >
-                                    🚪 로그아웃
+                                    {t('menu.logout')}
                                 </button>
                             </div>
                         )}
