@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatNumber } from '../../i18n/format';
 import StatsLayout from '../../components/stats/StatsLayout';
 import StatCard from '../../components/stats/StatCard';
 import AdminUserMenu from '../../components/AdminUserMenu';
@@ -8,12 +11,11 @@ import { useNotification } from '../../hooks/useNotification';
 import { useAdminView } from '../../hooks/useAdminView';
 import InventoryItems from './InventoryItems';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-
 /** 서버가 'YYYY-MM-DD' 문자열로 준다. new Date(문자열)은 UTC로 해석돼 하루 밀리므로 직접 쪼갠다. */
 const weekdayOf = (/** @type {string} */ ds) => {
     const [y, m, d] = ds.split('-').map(Number);
-    return WEEKDAYS[new Date(y, m - 1, d).getDay()];
+    const dow = new Date(y, m - 1, d).getDay(); // 0=일
+    return i18n.t(`common:weekdays.${dow === 0 ? 7 : dow}`);
 };
 
 const hhmm = (/** @type {string} */ v) => {
@@ -22,7 +24,7 @@ const hhmm = (/** @type {string} */ v) => {
 };
 
 /** 소수점 끝의 0을 지운다. 2.00 → 2, 0.50 → 0.5 */
-const num = (/** @type {number} */ n) => Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const num = (/** @type {number} */ n) => formatNumber(n, { maximumFractionDigits: 2 });
 
 /**
  * 한 품목의 남은 양을 사람이 읽는 말로.
@@ -40,10 +42,13 @@ const num = (/** @type {number} */ n) => Number(n).toLocaleString(undefined, { m
 function remainText(r) {
     if (r.measure_mode === 'weight') {
         // 저울이 넘친 통은 '이 이상'이다(저울 최대 무게를 넘어 잴 수 없었다).
-        const more = r.at_least ? ' 이상' : '';
-        const unit = r.container_unit ?? '통';
-        if (r.tare_missing) return `${num(r.quantity)}g${more} (빈 ${unit} 무게 미측정)`;
-        const spare = Number(r.spare_count) > 0 ? ` + 미개봉 ${num(r.spare_count)}${unit}` : '';
+        const more = r.at_least ? i18n.t('inventory:dash.atLeastSuffix') : '';
+        const unit = r.container_unit ?? i18n.t('inventory:unit.container');
+        if (r.tare_missing) {
+            return i18n.t('inventory:remain.tareMissing', { qty: num(r.quantity), more, unit });
+        }
+        const spare =
+            Number(r.spare_count) > 0 ? i18n.t('inventory:remain.spare', { qty: num(r.spare_count), unit }) : '';
         return `${num(r.net)}g${more}${spare}`;
     }
     if (r.measure_mode === 'each') return `${num(r.quantity)}${r.count_unit}`;
@@ -51,9 +56,9 @@ function remainText(r) {
     // 창고 품목. 정수부가 다 찬 개수, 소수부가 쓰던 것의 남은 비율이다(서버 필드명은 unopened·opened_ratio).
     const full = Number(r.unopened ?? 0);
     const ratio = Number(r.opened_ratio ?? 0);
-    const using = ratio > 0 ? `쓰던 것 ${Math.round(ratio * 100)}%` : '';
+    const using = ratio > 0 ? i18n.t('inventory:remain.using', { percent: Math.round(ratio * 100) }) : '';
     if (full > 0) return using ? `${num(full)}${r.count_unit} + ${using}` : `${num(full)}${r.count_unit}`;
-    return using ? `여분 없음 · ${using}` : '없음';
+    return using ? i18n.t('inventory:remain.noSpareUsing', { using }) : i18n.t('inventory:remain.none');
 }
 
 /**
@@ -63,6 +68,7 @@ function remainText(r) {
  * @param {{onBack: () => void}} props
  */
 function InventoryDashboard({ onBack }) {
+    const { t } = useTranslation('inventory');
     const { notify } = useNotification();
     const [view, setView] = useAdminView('inventory', /** @type {'home'|'items'} */ ('home'));
     const [latest, setLatest] = useState(/** @type {any} */ (null));
@@ -81,7 +87,7 @@ function InventoryDashboard({ onBack }) {
             setLatest(cur.data);
             setHistory(list.data.counts ?? []);
         } catch {
-            notify('재고 현황을 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-inventory-admin' });
+            notify(i18n.t('inventory:dash.loadFailed'), { icon: '⚠️', dedupeKey: 'load-inventory-admin' });
         } finally {
             setLoading(false);
         }
@@ -116,12 +122,12 @@ function InventoryDashboard({ onBack }) {
 
     const navActions = (
         <button className="inv-nav" onClick={() => setView('items')}>
-            📋 품목 관리
+            {t('dash.items')}
         </button>
     );
 
     return (
-        <StatsLayout title="📦 재고 현황" onBack={onBack} actions={<AdminUserMenu />} pageActions={navActions}>
+        <StatsLayout title={t('dash.title')} onBack={onBack} actions={<AdminUserMenu />} pageActions={navActions}>
             <style>{`
                 .inv-nav { padding: 8px 14px; font-size: .9rem; font-weight: 700; border: 1px solid var(--border-color, #ddd); border-radius: 10px; background: var(--card-bg, #fff); color: var(--text-primary, #333); cursor: pointer; font-family: inherit; }
                 .inv-when { font-size: .85rem; color: var(--text-secondary, #888); margin: 0 0 12px; }
@@ -154,20 +160,23 @@ function InventoryDashboard({ onBack }) {
             `}</style>
 
             <StatCard
-                title="주문 필요"
+                title={t('dash.needOrder')}
                 icon="🛒"
                 wide
                 loading={loading}
                 subtitle={
                     latest?.count
-                        ? `${latest.count.count_date} ${latest.count.slot_label ?? latest.count.slot} 기준`
+                        ? t('dash.basis', {
+                              date: latest.count.count_date,
+                              slot: latest.count.slot_label ?? latest.count.slot,
+                          })
                         : null
                 }
             >
                 {!latest?.count ? (
-                    <p className="inv-empty">아직 재고 조사 기록이 없습니다.</p>
+                    <p className="inv-empty">{t('dash.noCounts')}</p>
                 ) : low.length === 0 ? (
-                    <p className="inv-ok">주문이 필요한 품목이 없습니다.</p>
+                    <p className="inv-ok">{t('dash.noneNeeded')}</p>
                 ) : (
                     <div className="inv-low">
                         {low.map((/** @type {any} */ r) => (
@@ -180,7 +189,7 @@ function InventoryDashboard({ onBack }) {
             </StatCard>
 
             <StatCard
-                title="현재 재고"
+                title={t('dash.current')}
                 icon="📦"
                 wide
                 loading={loading}
@@ -190,7 +199,7 @@ function InventoryDashboard({ onBack }) {
                 {['pack', 'each', 'weight'].map((mode) => {
                     const list = rows.filter((/** @type {any} */ r) => r.measure_mode === mode);
                     if (list.length === 0) return null;
-                    const name = mode === 'pack' ? '봉·줄로 세는 것' : mode === 'each' ? '냉장고' : '저울';
+                    const name = t(`groups.${mode}.title`);
                     return (
                         <div className="inv-group" key={mode}>
                             <p className="inv-group-name">{name}</p>
@@ -202,8 +211,8 @@ function InventoryDashboard({ onBack }) {
                                         {r.measure_mode === 'weight' && r.total_ratio != null && (
                                             <span className="inv-ratio">
                                                 ({num(r.total_ratio)}
-                                                {r.container_unit ?? '통'}
-                                                {r.at_least ? ' 이상' : ''})
+                                                {r.container_unit ?? t('unit.container')}
+                                                {r.at_least ? t('dash.atLeastSuffix') : ''})
                                             </span>
                                         )}
                                         {r.measure_mode === 'pack' && r.amount != null && (
@@ -219,14 +228,11 @@ function InventoryDashboard({ onBack }) {
                                             ? ''
                                             : `${r.delta > 0 ? '+' : ''}${num(r.delta)}`}
                                     </span>
-                                    {r.is_low && <span className="inv-tag">주문</span>}
+                                    {r.is_low && <span className="inv-tag">{t('dash.orderTag')}</span>}
                                     {/* 저울이 넘쳐 최솟값만 아는데, 주문 기준이 그보다 높아 판단할 수 없다. */}
                                     {r.low_unknown && (
-                                        <span
-                                            className="inv-tag unknown"
-                                            title="저울이 넘쳐 주문이 필요한지 판단할 수 없습니다. 품목 관리에서 주문 기준을 낮춰주세요."
-                                        >
-                                            판단 불가
+                                        <span className="inv-tag unknown" title={t('dash.unknownTitle')}>
+                                            {t('dash.unknown')}
                                         </span>
                                     )}
                                 </div>
@@ -234,16 +240,16 @@ function InventoryDashboard({ onBack }) {
                         </div>
                     );
                 })}
-                {latest?.count?.memo && <div className="inv-memo">특이사항: {latest.count.memo}</div>}
+                {latest?.count?.memo && <div className="inv-memo">{t('dash.memo', { memo: latest.count.memo })}</div>}
             </StatCard>
 
             <StatCard
-                title="조사 기록"
+                title={t('dash.history')}
                 icon="🗒️"
                 wide
                 loading={loading}
                 empty={history.length === 0}
-                subtitle={history.length > 0 ? `최근 ${history.length}회차` : null}
+                subtitle={history.length > 0 ? t('dash.recent', { count: history.length }) : null}
             >
                 {history.map((c) => (
                     <div className="inv-hist" key={c.id}>
@@ -255,7 +261,9 @@ function InventoryDashboard({ onBack }) {
                             <span className="inv-hist-who">
                                 {c.counted_by_name} · {hhmm(c.counted_at)}
                             </span>
-                            {c.low_count > 0 && <span className="inv-tag">주문 {c.low_count}건</span>}
+                            {c.low_count > 0 && (
+                                <span className="inv-tag">{t('dash.orderCount', { count: c.low_count })}</span>
+                            )}
                             <span>{openId === c.id ? '▲' : '▼'}</span>
                         </button>
                         {openId === c.id && (
@@ -267,7 +275,7 @@ function InventoryDashboard({ onBack }) {
                                         <span className="inv-amount">{remainText(r)}</span>
                                     </div>
                                 ))}
-                                {c.memo && <div className="inv-memo">특이사항: {c.memo}</div>}
+                                {c.memo && <div className="inv-memo">{t('dash.memo', { memo: c.memo })}</div>}
                             </div>
                         )}
                     </div>

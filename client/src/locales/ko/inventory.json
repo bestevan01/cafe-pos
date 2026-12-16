@@ -63,5 +63,33 @@
     "memoPlaceholder": "특이사항이 있으면 적어주세요 (선택)",
     "saving": "저장 중…",
     "saveEdit": "수정 저장"
+  },
+  "unit": {
+    "container": "통"
+  },
+  "dash": {
+    "title": "📦 재고 현황",
+    "items": "📋 품목 관리",
+    "loadFailed": "재고 현황을 불러오지 못했습니다.",
+    "needOrder": "주문 필요",
+    "basis": "{{date}} {{slot}} 기준",
+    "noCounts": "아직 재고 조사 기록이 없습니다.",
+    "noneNeeded": "주문이 필요한 품목이 없습니다.",
+    "current": "현재 재고",
+    "atLeastSuffix": " 이상",
+    "orderTag": "주문",
+    "unknownTitle": "저울이 넘쳐 주문이 필요한지 판단할 수 없습니다. 품목 관리에서 주문 기준을 낮춰주세요.",
+    "unknown": "판단 불가",
+    "memo": "특이사항: {{memo}}",
+    "history": "조사 기록",
+    "recent": "최근 {{count}}회차",
+    "orderCount": "주문 {{count}}건"
+  },
+  "remain": {
+    "tareMissing": "{{qty}}g{{more}} (빈 {{unit}} 무게 미측정)",
+    "spare": " + 미개봉 {{qty}}{{unit}}",
+    "using": "쓰던 것 {{percent}}%",
+    "noSpareUsing": "여분 없음 · {{using}}",
+    "none": "없음"
   }
 }

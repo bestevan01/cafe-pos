@@ -432,7 +432,7 @@ function InventoryCount({ onClose }) {
                                                         {item.measure_mode === 'weight' && prev.spare_count > 0
                                                             ? t('count.prevSpare', {
                                                                   qty: Number(prev.spare_count),
-                                                                  unit: item.container_unit ?? '통',
+                                                                  unit: item.container_unit ?? t('unit.container'),
                                                               })
                                                             : ''}
                                                     </span>
@@ -450,7 +450,9 @@ function InventoryCount({ onClose }) {
                                                             onChange={(e) => setValue(item.id, 'spare', e.target.value)}
                                                             aria-label={t('count.sealedAria', { name: item.name })}
                                                         />
-                                                        <span className="ic-unit">{item.container_unit ?? '통'}</span>
+                                                        <span className="ic-unit">
+                                                            {item.container_unit ?? t('unit.container')}
+                                                        </span>
                                                     </div>
                                                 </div>
                                             )}
