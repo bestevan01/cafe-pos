@@ -25,6 +25,9 @@ const lazyModules = {
     vi: import.meta.glob('../locales/vi/*.json', { import: 'default' }),
 };
 
+/** applyLanguage 호출 순번. 가장 최근 호출만 화면에 반영한다. */
+let latestRequest = 0;
+
 /** 이미 내려받은 언어. 같은 언어를 다시 고를 때 또 받지 않는다. */
 const loaded = new Set(['ko']);
 
@@ -59,6 +62,9 @@ i18n.on('languageChanged', (lng) => {
  */
 export async function applyLanguage(code) {
     const lng = parseLanguage(code) ?? DEFAULT_LANGUAGE;
+    // 요청 순서를 기억한다. 영어를 내려받는 중에(느린 망) 로그인해서 이미 받아 둔 한국어가 먼저
+    // 적용되면, 뒤늦게 끝난 영어가 계정 언어를 덮어쓰게 된다. 가장 마지막 요청만 적용한다.
+    const ticket = ++latestRequest;
     if (i18n.language === lng) return;
     try {
         await loadBundles(lng);
@@ -67,6 +73,7 @@ export async function applyLanguage(code) {
         console.error(`[i18n] ${lng} 번역 파일을 불러오지 못했습니다`, err);
         return;
     }
+    if (ticket !== latestRequest) return; // 기다리는 사이 더 새로운 요청이 들어왔다
     await i18n.changeLanguage(lng);
 }
 
