@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEmptyAfterExit } from '../../hooks/useEmptyAfterExit';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { displayOrderItemName, hasShots } from '../../utils/orderItemName';
 import { socket, onResync } from '../../utils/socket';
 import { oldestFirst } from '../../utils/orderCardOrder';
 import { useNotification } from '../../hooks/useNotification';
@@ -15,6 +18,8 @@ import { useNotification } from '../../hooks/useNotification';
 const allMade = (group) => group.items.length > 0 && group.items.every((it) => it.is_made === 1);
 
 function Kitchen() {
+    const { t } = useTranslation('pos');
+    const { t: tc } = useTranslation('common');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -63,7 +68,7 @@ function Kitchen() {
             const grouped = groupOrdersById(res.data);
             setOrderGroups(grouped);
         } catch {
-            notify('주문 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+            notify(i18n.t('pos:kitchen.loadFailed'), {
                 icon: '⚠️',
                 dedupeKey: 'load-kitchen',
             });
@@ -157,26 +162,26 @@ function Kitchen() {
             await axios.patch(`/api/orders/items/${itemId}/made`, { made: next === 1 }, getAuthHeader());
         } catch {
             apply(next === 1 ? 0 : 1);
-            notify('체크를 저장하지 못했습니다.', { icon: '⚠️', dedupeKey: 'item-made' });
+            notify(t('kitchen.checkFailed'), { icon: '⚠️', dedupeKey: 'item-made' });
         }
     };
 
     /** @param {string} displayId */
     const handleComplete = async (displayId) => {
-        if (!(await confirm('조리를 완료 처리하시겠습니까?', { confirmText: '완료' }))) return;
+        if (!(await confirm(t('kitchen.completeConfirm'), { confirmText: t('kitchen.completeButton') }))) return;
         try {
             await axios.patch(`/api/orders/${displayId}/complete_kitchen`, {}, getAuthHeader());
         } catch {
-            notify('처리 실패', { icon: '⚠️' });
+            notify(t('kitchen.processFailed'), { icon: '⚠️' });
         }
     };
 
     /** @param {string} displayId */
     const handleDelete = async (displayId) => {
         if (
-            !(await confirm('주문을 취소하시겠습니까?', {
-                title: '⚠️ 주문 취소',
-                confirmText: '주문 취소',
+            !(await confirm(t('kitchen.cancelConfirm'), {
+                title: t('kitchen.cancelTitle'),
+                confirmText: t('kitchen.cancelButton'),
                 danger: true,
             }))
         )
@@ -184,7 +189,7 @@ function Kitchen() {
         try {
             await axios.delete(`/api/orders/${displayId}`, getAuthHeader());
         } catch {
-            notify('삭제 실패', { icon: '⚠️' });
+            notify(t('kitchen.cancelFailed'), { icon: '⚠️' });
         }
     };
 
@@ -247,7 +252,7 @@ function Kitchen() {
             </style>
 
             <div className="kitchen-header-bar">
-                <h1 className="kitchen-title">👨‍🍳 음료 제조 리스트</h1>
+                <h1 className="kitchen-title">{t('kitchen.title')}</h1>
             </div>
 
             <div className="order-grid">
@@ -265,9 +270,9 @@ function Kitchen() {
                                 <h1 className="receipt-num">#{String(group.daily_number).padStart(3, '0')}</h1>
                                 <div>
                                     {group.is_paid === 1 ? (
-                                        <span className="badge-paid">입금 완료 💰</span>
+                                        <span className="badge-paid">{t('kitchen.paid')}</span>
                                     ) : (
-                                        <span className="badge-unpaid">미입금 ⚠️</span>
+                                        <span className="badge-unpaid">{t('kitchen.unpaid')}</span>
                                     )}
                                 </div>
                             </div>
@@ -296,12 +301,10 @@ function Kitchen() {
                                                 className="item-name"
                                                 style={{
                                                     color:
-                                                        !made && item.menu_name.includes('(샷')
-                                                            ? 'var(--accent)'
-                                                            : undefined,
+                                                        !made && hasShots(item.menu_name) ? 'var(--accent)' : undefined,
                                                 }}
                                             >
-                                                {item.menu_name}
+                                                {displayOrderItemName(item.menu_name)}
                                             </span>
                                             <span className="item-qty">{item.quantity}</span>
                                         </button>
@@ -311,13 +314,13 @@ function Kitchen() {
 
                             <div className="btn-group">
                                 <button onClick={() => handleDelete(group.display_id)} className="btn-cancel">
-                                    취소
+                                    {tc('actions.cancel')}
                                 </button>
                                 <button
                                     onClick={() => handleComplete(group.display_id)}
                                     className={`btn-complete${allMade(group) ? ' ready' : ''}`}
                                 >
-                                    조리 완료 ✅
+                                    {t('kitchen.complete')}
                                 </button>
                             </div>
                         </motion.div>
@@ -337,7 +340,7 @@ function Kitchen() {
                             gridColumn: '1 / -1',
                         }}
                     >
-                        현재 대기 중인 주문이 없습니다. ☕
+                        {t('kitchen.empty')}
                     </motion.p>
                 )}
             </div>

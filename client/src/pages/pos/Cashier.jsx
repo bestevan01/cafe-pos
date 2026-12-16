@@ -2,6 +2,10 @@ import { useState, useEffect, useCallback, useMemo, useRef, Fragment } from 'rea
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEmptyAfterExit } from '../../hooks/useEmptyAfterExit';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatWon } from '../../i18n/format';
+import { buildOrderItemName, displayOrderItemName, hasShots } from '../../utils/orderItemName';
 import { socket, onResync } from '../../utils/socket';
 import { oldestFirst } from '../../utils/orderCardOrder';
 import { useNotification } from '../../hooks/useNotification';
@@ -9,6 +13,8 @@ import { groupByCategory, allowsShot } from '../../utils/menuCategories';
 import QuantityKeypad from '../../components/QuantityKeypad';
 
 function Cashier({ onlyOrder = false, isCashier = false }) {
+    const { t } = useTranslation('pos');
+    const { t: tc } = useTranslation('common');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -139,18 +145,17 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             setCart(nextCart);
         }
         if (removed.length > 0) {
-            notify(`${removed.join(', ')} 메뉴가 삭제되어 주문에서 빠졌습니다.`, { icon: '⚠️' });
+            notify(t('cashier.removed', { names: removed.join(', ') }), { icon: '⚠️' });
         }
         if (moved.length > 0) {
             notify(
-                `${moved.join(', ')} 분류가 바뀌어 주문에 반영했습니다.${
-                    droppedShots > 0 ? ` 추가했던 샷 ${droppedShots}개는 빠졌습니다.` : ''
-                }`,
+                t('cashier.moved', { names: moved.join(', ') }) +
+                    (droppedShots > 0 ? t('cashier.movedDroppedShots', { count: droppedShots }) : ''),
                 { icon: '☕' },
             );
         }
         if (repriced.length > 0) {
-            notify(`${repriced.join(', ')} 가격이 바뀌어 주문에 반영했습니다.`, { icon: '💰' });
+            notify(t('cashier.repriced', { names: repriced.join(', ') }), { icon: '💰' });
         }
     };
 
@@ -167,7 +172,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             setMenuList(res.data);
             reconcileCartRef.current(res.data);
         } catch {
-            notify('주문 화면 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+            notify(i18n.t('pos:cashier.loadFailed'), {
                 icon: '⚠️',
                 dedupeKey: 'load-pos',
             });
@@ -179,7 +184,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             const res = await axios.get('/api/orders', getAuthHeader());
             setOrderGroups(groupOrdersById(res.data));
         } catch {
-            notify('주문 화면 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+            notify(i18n.t('pos:cashier.loadFailed'), {
                 icon: '⚠️',
                 dedupeKey: 'load-pos',
             });
@@ -200,7 +205,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                 return prevId;
             });
         } catch {
-            notify('주문 화면 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+            notify(i18n.t('pos:cashier.loadFailed'), {
                 icon: '⚠️',
                 dedupeKey: 'load-pos',
             });
@@ -322,7 +327,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                 return next;
             });
             if (droppedShots > 0) {
-                notify(`뒤쪽 잔의 샷 ${droppedShots}개가 함께 지워졌습니다.`, { icon: '☕' });
+                notify(t('cashier.laterCupsShotsCleared', { count: droppedShots }), { icon: '☕' });
             }
             return;
         }
@@ -421,7 +426,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
         });
         Object.entries(byShot).forEach(([shotStr, qty]) => {
             const shots = parseInt(shotStr, 10);
-            const name = shots > 0 ? `${menuName} (샷추가 ${shots}개)` : menuName;
+            const name = buildOrderItemName(menuName, shots);
             coffeeItems.push({ name, price: menu.price + SHOT_PRICE * shots, quantity: qty });
         });
     });
@@ -480,7 +485,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
     // [5] 주문 및 상태 관리 핸들러
     // ---------------------------------------------------------
     const submitOrder = async (isForced = false) => {
-        if (allItems.length === 0) return notify('메뉴를 하나 이상 선택해주세요!', { icon: '⚠️' });
+        if (allItems.length === 0) return notify(t('cashier.selectMenu'), { icon: '⚠️' });
 
         /** @type {any[]} */
         const itemsToSend = [];
@@ -569,11 +574,16 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                 notify(res.data.message, { icon: '⚠️' });
                 await fetchActiveEvents();
             } else if (res.data.isDuplicate) {
-                if (await confirm('그래도 등록하시겠습니까?', { title: '⚠️ 중복 주문 감지', confirmText: '등록' }))
+                if (
+                    await confirm(t('cashier.duplicateConfirm'), {
+                        title: t('cashier.duplicateTitle'),
+                        confirmText: t('cashier.register'),
+                    })
+                )
                     await submitOrder(true);
             }
         } catch {
-            notify('주문 전송 실패', { icon: '⚠️' });
+            notify(t('cashier.submitFailed'), { icon: '⚠️' });
         }
     };
 
@@ -589,7 +599,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             await axios.patch(apiPath, { paymentMethod: method }, getAuthHeader());
             if (!overrideId) setPaymentCheckId(null);
         } catch (/** @type {any} */ err) {
-            notify('처리 실패: ' + err.message, { icon: '⚠️' });
+            notify(t('cashier.processFailed', { message: err.message }), { icon: '⚠️' });
         }
     };
 
@@ -598,17 +608,23 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
         try {
             await axios.patch(`/api/orders/${displayId}/deliver`, {}, getAuthHeader());
         } catch {
-            notify('전달 처리 실패', { icon: '⚠️' });
+            notify(t('cashier.deliverFailed'), { icon: '⚠️' });
         }
     };
     /** @param {string} displayId */
     const handleDelete = async (displayId) => {
-        if (!(await confirm('정말 삭제하시겠습니까?', { title: '⚠️ 주문 삭제', confirmText: '삭제', danger: true })))
+        if (
+            !(await confirm(t('cashier.deleteConfirm'), {
+                title: t('cashier.deleteTitle'),
+                confirmText: tc('actions.delete'),
+                danger: true,
+            }))
+        )
             return;
         try {
             await axios.delete(`/api/orders/${displayId}`, getAuthHeader());
         } catch {
-            notify('주문 삭제 실패', { icon: '⚠️' });
+            notify(t('cashier.deleteFailed'), { icon: '⚠️' });
         }
     };
 
@@ -637,9 +653,13 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                         <div className="menu-name">
                             {menu.name}
-                            {isSoldOut && <span style={{ color: 'var(--danger)', marginLeft: '5px' }}>(품절)</span>}
+                            {isSoldOut && (
+                                <span style={{ color: 'var(--danger)', marginLeft: '5px' }}>
+                                    {t('cashier.soldOut')}
+                                </span>
+                            )}
                         </div>
-                        <div className="menu-price">{menu.price.toLocaleString()}원</div>
+                        <div className="menu-price">{formatWon(menu.price)}</div>
                     </div>
                     {/* 품절이어도 이미 담아 둔 수량이 있으면 스테퍼를 남긴다. 감추면 줄일 방법이 없어
                         주문에서 빼지 못한다(관리자가 주문 도중 품절 처리하면 실제로 생긴다).
@@ -653,7 +673,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                 type="button"
                                 className="qty-text"
                                 onClick={() => setKeypad({ menu, slotIndex: null })}
-                                aria-label={`${menu.name} 잔 수 직접 입력`}
+                                aria-label={t('cashier.qtyAria', { name: menu.name })}
                             >
                                 {total}
                             </button>
@@ -671,18 +691,18 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                     <div className="shot-box" onClick={(e) => e.stopPropagation()}>
                         <button className="shot-toggle" onClick={() => toggleShotPanel(menu.name)}>
                             <span>
-                                ☕ 샷 추가
+                                {t('cashier.shotAdd')}
                                 {slots.reduce((a, b) => a + b, 0) > 0
-                                    ? ` · 총 ${slots.reduce((a, b) => a + b, 0)}샷`
+                                    ? t('cashier.shotTotal', { count: slots.reduce((a, b) => a + b, 0) })
                                     : ''}
                             </span>
-                            <span>{expandedShots[menu.name] ? '▴ 접기' : '▾ 잔별 설정'}</span>
+                            <span>{expandedShots[menu.name] ? t('cashier.collapse') : t('cashier.perCup')}</span>
                         </button>
                         {expandedShots[menu.name] && (
                             <div className="shot-slots">
                                 {slots.map((s, i) => (
                                     <div key={i} className="shot-slot">
-                                        <span className="shot-slot-label">{i + 1}번 잔</span>
+                                        <span className="shot-slot-label">{t('cashier.cupN', { n: i + 1 })}</span>
                                         <div className="shot-slot-stepper">
                                             <button
                                                 className="mini-circle-btn"
@@ -695,7 +715,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                                 type="button"
                                                 className="shot-slot-count"
                                                 onClick={() => setKeypad({ menu, slotIndex: i })}
-                                                aria-label={`${i + 1}번 잔 추가 샷 수 직접 입력`}
+                                                aria-label={t('cashier.cupShotsAria', { n: i + 1 })}
                                             >
                                                 {s}
                                             </button>
@@ -706,7 +726,9 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                                 +
                                             </button>
                                         </div>
-                                        <span className="shot-slot-price">{s > 0 ? `샷추가 ${s}개` : '기본'}</span>
+                                        <span className="shot-slot-price">
+                                            {s > 0 ? t('order.shotSuffix', { count: s }) : t('cashier.shotNone')}
+                                        </span>
                                     </div>
                                 ))}
                             </div>
@@ -735,9 +757,9 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     <h1 className="receipt-num">#{String(group.daily_number).padStart(3, '0')}</h1>
                                     {group.is_completed === 1 ? (
-                                        <span className="badge badge-done">조리 완료 🍳</span>
+                                        <span className="badge badge-done">{t('cashier.badgeDone')}</span>
                                     ) : (
-                                        <span className="badge badge-cooking">조리 중 ⏳</span>
+                                        <span className="badge badge-cooking">{t('cashier.badgeCooking')}</span>
                                     )}
                                 </div>
                                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -745,7 +767,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                         onClick={() => handleDelete(group.display_id)}
                                         className="btn-action btn-cancel"
                                     >
-                                        주문 취소
+                                        {t('cashier.cancelOrder')}
                                     </button>
                                     {group.is_paid === 0 ? (
                                         <button
@@ -759,17 +781,17 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                             }}
                                             className="btn-action btn-pay"
                                         >
-                                            결제 확인
+                                            {t('cashier.confirmPayment')}
                                         </button>
                                     ) : (
                                         <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                                            <span className="badge badge-paid">입금 완료 💰</span>
+                                            <span className="badge badge-paid">{t('cashier.badgePaid')}</span>
                                             {group.is_completed === 1 && (
                                                 <button
                                                     onClick={() => handleDeliver(group.display_id)}
                                                     className="btn-action btn-deliver"
                                                 >
-                                                    전달 완료 🤲
+                                                    {t('cashier.delivered')}
                                                 </button>
                                             )}
                                         </div>
@@ -782,10 +804,10 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                                             <span
                                                 style={{
-                                                    color: item.menu_name.includes('(샷') ? 'var(--accent)' : 'inherit',
+                                                    color: hasShots(item.menu_name) ? 'var(--accent)' : 'inherit',
                                                 }}
                                             >
-                                                {item.menu_name}
+                                                {displayOrderItemName(item.menu_name)}
                                             </span>
                                             <span
                                                 style={{
@@ -793,7 +815,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                                     color: 'var(--text-secondary, #888)',
                                                 }}
                                             >
-                                                {(item.price / item.quantity).toLocaleString()}원
+                                                {formatWon(item.price / item.quantity)}
                                             </span>
                                         </div>
                                         <div style={{ fontWeight: 'bold' }}>{item.quantity}</div>
@@ -801,8 +823,8 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                 ))}
                             </div>
                             <div className="receipt-total">
-                                <span>합계</span>
-                                <span style={{ color: 'var(--danger)' }}>{groupTotal.toLocaleString()}원</span>
+                                <span>{t('cashier.total')}</span>
+                                <span style={{ color: 'var(--danger)' }}>{formatWon(groupTotal)}</span>
                             </div>
                         </motion.div>
                     );
@@ -815,7 +837,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                     transition={{ duration: 0.25 }}
                     style={{ textAlign: 'center', color: 'var(--text-secondary, #888)', marginTop: '50px' }}
                 >
-                    진행 중인 주문이 없습니다.
+                    {t('cashier.noOrders')}
                 </motion.p>
             )}
         </div>
@@ -931,10 +953,10 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
 
             <div className="pos-left">
                 <div className="header-bar">
-                    <h2 className="pos-title">🛒 메뉴 선택</h2>
+                    <h2 className="pos-title">{t('cashier.selectTitle')}</h2>
                     {isMobile && !onlyOrder && (
                         <button onClick={() => setIsSidebarOpen(true)} className="btn-sidebar-toggle">
-                            📋 주문 현황 ({orderGroups.length})
+                            {t('cashier.statusButton', { count: orderGroups.length })}
                         </button>
                     )}
                 </div>
@@ -957,8 +979,8 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                         menuName={keypad.menu.name}
                         hint={
                             keypad.slotIndex === null
-                                ? '잔 수를 입력하세요'
-                                : `${keypad.slotIndex + 1}번 잔에 추가할 샷 수`
+                                ? undefined
+                                : t('cashier.keypadShots', { n: keypad.slotIndex + 1 })
                         }
                         current={
                             keypad.slotIndex === null
@@ -986,7 +1008,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                     color: 'var(--text-secondary)',
                                 }}
                             >
-                                🎁 적용 가능한 이벤트 (터치하여 적용)
+                                {t('cashier.eventsTitle')}
                             </div>
                             <div className="event-chip-container">
                                 {activeEvents.map((ev) => {
@@ -1006,8 +1028,10 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                         >
                                             {ev.name}
                                             {/* 남은 수량 표시 (무제한이면 안 보여줌) */}
-                                            {remaining !== null && remaining > 0 ? ` (남은 수량: ${remaining}잔)` : ''}
-                                            {isSoldOut ? ' [마감]' : ''}
+                                            {remaining !== null && remaining > 0
+                                                ? t('cashier.eventRemaining', { count: remaining })
+                                                : ''}
+                                            {isSoldOut ? t('cashier.eventClosed') : ''}
                                         </button>
                                     );
                                 })}
@@ -1018,7 +1042,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                     {/* 🌟 총액 및 할인 내역 표시 */}
                     <div className="total-info">
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span>총 결제 금액</span>
+                            <span>{t('cashier.totalAmount')}</span>
                             {selectedEvent && (
                                 <span
                                     style={{
@@ -1028,7 +1052,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                         marginTop: '4px',
                                     }}
                                 >
-                                    ✅ {selectedEvent.name} 적용됨
+                                    {t('cashier.eventApplied', { name: selectedEvent.name })}
                                 </span>
                             )}
                         </div>
@@ -1041,14 +1065,14 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                         fontSize: '1.1rem',
                                     }}
                                 >
-                                    {originalTotalAmount.toLocaleString()}원
+                                    {formatWon(originalTotalAmount)}
                                 </div>
                             )}
-                            <span style={{ color: 'var(--danger)' }}>{finalTotalAmount.toLocaleString()}원</span>
+                            <span style={{ color: 'var(--danger)' }}>{formatWon(finalTotalAmount)}</span>
                         </div>
                     </div>
                     <button onClick={() => submitOrder(false)} className="btn-submit">
-                        주문 전송 ({allItems.reduce((a, c) => a + c.quantity, 0)}건)
+                        {t('cashier.submit', { count: allItems.reduce((a, c) => a + c.quantity, 0) })}
                     </button>
                 </div>
             </div>
@@ -1074,7 +1098,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                     transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
                                 >
                                     <div className="header-bar">
-                                        <h2 className="pos-title">📋 주문 현황</h2>
+                                        <h2 className="pos-title">{t('cashier.statusTitle')}</h2>
                                         <button className="btn-close" onClick={() => setIsSidebarOpen(false)}>
                                             ×
                                         </button>
@@ -1087,7 +1111,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                 ) : (
                     <div className="pos-right">
                         <div className="header-bar">
-                            <h2 className="pos-title">📋 주문 현황</h2>
+                            <h2 className="pos-title">{t('cashier.statusTitle')}</h2>
                         </div>
                         {OrderGridContent}
                     </div>
@@ -1097,14 +1121,16 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             {paymentCheckId && (
                 <div className="modal-overlay">
                     <div className="modal-content">
-                        <h2 style={{ marginBottom: '10px', color: 'var(--text-primary, #333)' }}>결제 수단 확인</h2>
+                        <h2 style={{ marginBottom: '10px', color: 'var(--text-primary, #333)' }}>
+                            {t('cashier.payTitle')}
+                        </h2>
                         <p
                             style={{
                                 marginBottom: '20px',
                                 color: 'var(--text-secondary, #666)',
                             }}
                         >
-                            #{paymentCheckId.split('-')[1]}번 주문을 처리합니다.
+                            {t('cashier.payProcessing', { number: paymentCheckId.split('-')[1] })}
                         </p>
 
                         <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
@@ -1114,7 +1140,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                 style={{ backgroundColor: '#2e7d32' }}
                             >
                                 <div style={{ fontSize: '2rem', marginBottom: '5px' }}>💵</div>
-                                현금
+                                {t('cashier.cash')}
                             </button>
                             <button
                                 onClick={() => handleConfirmPayment('bank')}
@@ -1122,7 +1148,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                 style={{ backgroundColor: '#ed6c02' }}
                             >
                                 <div style={{ fontSize: '2rem', marginBottom: '5px' }}>🏦</div>
-                                계좌
+                                {t('cashier.bank')}
                             </button>
                         </div>
 
@@ -1140,7 +1166,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                 width: '100%',
                             }}
                         >
-                            닫기
+                            {tc('actions.close')}
                         </button>
                     </div>
                 </div>
