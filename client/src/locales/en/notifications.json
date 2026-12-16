@@ -1,0 +1,157 @@
+{
+  "settings": {
+    "title": "🔔 Notification settings",
+    "thisDevice": "Get notifications on this device",
+    "adminSection": "👤 Notifications for admins",
+    "adminSectionHint": "Sent to admins who have notifications turned on for this device",
+    "staffSection": "☕ Notifications for staff on shift",
+    "staffSectionHint": "Turning these on or off here applies to all staff at this store",
+    "inventoryLow": {
+      "title": "Stock reorder alert",
+      "hint": "When staff submit a count and any item is at or below its \"reorder at ○ packs\" threshold, you're notified right away. If you set times below, it checks once more at those times. Nothing is sent when no item is low, and the same content isn't sent twice."
+    },
+    "hygiene": {
+      "title": "Hygiene check reminder",
+      "hint": "At each hygiene check time, staff are reminded it's time to check. Tapping it opens the hygiene check screen. It isn't sent if that round's check was already submitted.",
+      "timesFrom": "Times follow Hygiene check → Check settings → Check rounds. To change a time, change the round there."
+    },
+    "inventoryCount": {
+      "title": "Stock count reminder",
+      "hint": "At each stock count time, staff are reminded it's time to count. Tapping it opens the stock count screen. It isn't sent if that round's count was already submitted.",
+      "timesFrom": "Times follow Stock → Manage items → Count rounds. To change a time, change the round there."
+    }
+  },
+  "my": {
+    "title": "Notifications I receive",
+    "loadFailed": "Could not load alert information.",
+    "noTimes": "No times set yet",
+    "disabledByAdmin": "Turned off by an admin",
+    "on": "On",
+    "off": "Off",
+    "note": "Admins turn these on or off for the whole store. If you turn notifications on above, you get device notifications instead of the notice at the corner of the screen."
+  },
+  "push": {
+    "browsers": {
+      "edge": "Edge",
+      "samsung": "Samsung Internet",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "other": "your browser"
+    },
+    "denied": {
+      "ios": [
+        "Open the Settings app on your iPhone/iPad",
+        "Scroll down and find the app you added to the Home Screen (Cafe POS)",
+        "Turn on \"Notifications\" → \"Allow Notifications\"",
+        "Return to the app and try again"
+      ],
+      "safari": [
+        "In the menu bar at the top of the screen, open Safari → Settings (⌘ + ,)",
+        "Click the \"Websites\" tab and choose \"Notifications\" in the left list",
+        "Find this site in the right list and change it to \"Allow\"",
+        "Refresh the page and turn notifications on again"
+      ],
+      "firefox": [
+        "Click the padlock to the left of the address bar",
+        "Next to \"Notifications\", click ✕ on \"Blocked\" to clear the setting",
+        "Refresh the page and turn notifications on again"
+      ],
+      "samsung": [
+        "Tap the padlock to the left of the address bar",
+        "Change \"Permissions\" → \"Notifications\" to allowed",
+        "Refresh the page and turn notifications on again"
+      ],
+      "edge": [
+        "Click the padlock to the left of the address bar",
+        "Under \"Permissions for this site\", change \"Notifications\" to Allow",
+        "Refresh the page and turn notifications on again"
+      ],
+      "chromeAndroid": [
+        "Tap the padlock to the left of the address bar",
+        "Change \"Permissions\" → \"Notifications\" to allowed",
+        "Refresh the page and turn notifications on again"
+      ],
+      "chromeDesktop": [
+        "Click the icon to the left of the address bar (a padlock or ⚙︎)",
+        "Open \"Site settings\" and find \"Notifications\"",
+        "Change it to \"Allow\" and refresh the page"
+      ]
+    },
+    "advice": {
+      "insecure": "Notifications only work over an https address. Please check the address bar.",
+      "iosWrongBrowser": "On iPhone/iPad, notifications only work in Safari. Other browsers, including Chrome, can't use them because of Apple's restrictions.",
+      "iosHomeScreen": "Tap Share below Safari → Add to Home Screen, then open the new icon and try again.",
+      "unsupported": "This browser doesn't support background notifications. Please open the app in Chrome or Samsung Internet.",
+      "denied": "{{browser}} is blocking notifications. Follow the steps below to allow them."
+    },
+    "guides": {
+      "ios-home-screen": {
+        "title": "On iPhone/iPad, add the app to your Home Screen",
+        "steps": [
+          "Tap the Share button (□↑) at the bottom of Safari",
+          "Tap \"Add to Home Screen\" in the list",
+          "Open the app from the new Home Screen icon",
+          "On this screen, tap \"Turn on notifications\""
+        ]
+      },
+      "ios-wrong-browser": {
+        "title": "On iPhone/iPad, open it in Safari",
+        "steps": [
+          "Open the same address in Safari",
+          "Share button → \"Add to Home Screen\"",
+          "Open the new icon and turn on notifications"
+        ]
+      },
+      "insecure": {
+        "title": "You need to use an https address",
+        "steps": [
+          "Check whether the address starts with http",
+          "Ask an admin for the correct address"
+        ]
+      },
+      "unsupported": {
+        "title": "This browser doesn't support background notifications",
+        "steps": [
+          "Please open the app in Chrome, Samsung Internet or Edge"
+        ]
+      },
+      "denied": {
+        "title": "{{browser}} is blocking notifications"
+      }
+    },
+    "enabled": "You'll now get notifications even with the tab closed.",
+    "allowPrompt": "Please tap Allow in the notification prompt.",
+    "enableFailed": "Could not turn on notifications.",
+    "disabled": "Notifications were turned off on this device.",
+    "stateOn": "🔔 You get notifications even with the tab closed",
+    "stateOff": "🔕 Notifications are off on this device",
+    "subOn": "Notifications arrive even if the browser is closed. You need to turn them on for each device, so do it on every device you use.",
+    "subCanEnable": "Tap the button below and your browser will ask for permission.",
+    "subCannot": "You can't turn them on right away on this device. Follow the guide below.",
+    "busy": "Working…",
+    "turnOff": "Turn off notifications",
+    "turnOn": "Turn on notifications",
+    "androidTips": "If notifications arrive late on Galaxy/Android",
+    "androidSteps": [
+      "Settings → Battery → turn off Power saving mode",
+      "Settings → Battery → Background usage limits → remove your browser from \"Never sleeping apps\"/sleeping lists",
+      "Don't swipe the browser away from the recent apps list (closing it stops notifications)"
+    ],
+    "notRegistered": "Notification permission is allowed, but this device isn't registered yet. Tap \"Turn on notifications\"."
+  },
+  "alertTypes": {
+    "inventory_low": {
+      "label": "Stock reorder needed",
+      "description": "You're notified when any item is past its reorder threshold. Tapping it opens the stock status screen."
+    },
+    "inventory_count_reminder": {
+      "label": "Stock count reminder",
+      "description": "You're reminded when it's time to count. Tapping it opens the stock count screen."
+    },
+    "hygiene_check_reminder": {
+      "label": "Hygiene check reminder",
+      "description": "You're reminded when it's time to check. Tapping it opens the hygiene check screen."
+    }
+  }
+}

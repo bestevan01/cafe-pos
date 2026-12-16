@@ -60,7 +60,12 @@ function slotLabel(lang, slot) {
     const [h, m] = slot.run_at.split(':').map(Number);
     const ko = defaultLabelKo(h, m);
     if (slot.label !== ko) return slot.label;
-    const params = { half: tr(lang, h < 12 ? 'time.am' : 'time.pm'), hour: h % 12 === 0 ? 12 : h % 12, minute: m };
+    const params = {
+        half: tr(lang, h < 12 ? 'time.am' : 'time.pm'),
+        hour: h % 12 === 0 ? 12 : h % 12,
+        minute: m,
+        minute2: String(m).padStart(2, '0'),
+    };
     return tr(lang, m ? 'time.slotMinute' : 'time.slot', params);
 }
 

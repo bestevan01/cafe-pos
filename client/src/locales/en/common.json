@@ -5,6 +5,100 @@
     "saveFailed": "Could not save your language. It changed on this device only."
   },
   "format": {
-    "won": "₩{{value}}"
+    "won": "₩{{value}}",
+    "wonCompact": "₩{{value}}"
+  },
+  "actions": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "confirm": "OK",
+    "back": "Go back",
+    "logout": "Log out",
+    "backShort": "Back"
+  },
+  "status": {
+    "loading": "Loading...",
+    "noData": "No data"
+  },
+  "theme": {
+    "settings": "Theme settings",
+    "light": "Light mode",
+    "dark": "Dark mode",
+    "system": "System setting"
+  },
+  "menu": {
+    "userAria": "{{name}}'s menu",
+    "userLabel": "{{name}} ▼",
+    "theme": "🎨 Change theme",
+    "themeLight": "☀️ Light mode",
+    "themeDark": "🌙 Dark mode",
+    "themeSystem": "💻 System setting",
+    "adminDashboard": "🛡️ Admin dashboard",
+    "staffScreen": "🛒 Cashier/Kitchen",
+    "profile": "⚙️ My info",
+    "alerts": "🔔 Notification settings",
+    "forceRelease": "🚨 Force-release cashier",
+    "logout": "🚪 Log out",
+    "forceReleaseConfirm": "This may conflict if a staff member is currently using the cashier.\nUse it only when the cashier seat is stuck and nobody can get in.",
+    "forceReleaseTitle": "🚨 Force-release cashier lock",
+    "forceReleaseButton": "Force release",
+    "forceReleaseDone": "The cashier lock was released. Staff can now sign in as cashier.",
+    "forceReleaseFailed": "Release failed: {{message}}",
+    "unknownError": "Unknown error"
+  },
+  "app": {
+    "loggedOut": "You have been logged out.",
+    "autoLoggedOut": "You were logged out automatically after 1 hour of inactivity, for security.",
+    "sessionExpired": "Your session has expired. Please log in again.",
+    "socketUnstable": "The live connection is unstable. Please refresh the page.",
+    "cashierTakenWhileAway": "Another device took the cashier while you were disconnected.",
+    "changeRole": "⬅ Change role",
+    "settlement": "💰 Cash count",
+    "hygiene": "🧼 Hygiene check",
+    "inventory": "📦 Stock count"
+  },
+  "dialog": {
+    "title": "Confirm",
+    "waiting": "Waiting for the server...",
+    "waitTitle": "Please wait",
+    "waking": "Waking up the server. This can take up to a minute ☕"
+  },
+  "keypad": {
+    "defaultHint": "Enter the number of cups"
+  },
+  "categories": {
+    "coffee": "Coffee",
+    "tea": "Tea & Ade",
+    "dessert": "Dessert",
+    "other": "Other"
+  },
+  "weekdays": {
+    "1": "Mon",
+    "2": "Tue",
+    "3": "Wed",
+    "4": "Thu",
+    "5": "Fri",
+    "6": "Sat",
+    "7": "Sun"
+  },
+  "weekdaysLong": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
+  },
+  "units": {
+    "count": "{{n}}",
+    "cups": "{{n}} cups",
+    "menus": "{{n}} items",
+    "hour": "{{hour}}:00",
+    "year": "{{n}}",
+    "month": "Month {{n}}",
+    "day": "Day {{n}}"
   }
 }

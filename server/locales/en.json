@@ -1,1 +1,23 @@
-{}
+{
+  "alert": {
+    "inventoryLow": {
+      "title": "{{count}} item(s) need reordering",
+      "body": "{{head}}{{more}}\n(Based on the {{date}} {{slot}} count)",
+      "more": " and {{n}} more"
+    },
+    "inventoryCount": {
+      "title": "It's time for the {{slot}} stock count",
+      "body": "Tap to record it right away."
+    },
+    "hygieneCheck": {
+      "title": "It's time for the {{slot}} hygiene check",
+      "body": "Tap to record the check right away."
+    }
+  },
+  "time": {
+    "am": "AM",
+    "pm": "PM",
+    "slot": "{{hour}} {{half}}",
+    "slotMinute": "{{hour}}:{{minute2}} {{half}}"
+  }
+}
