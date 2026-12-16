@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatWon } from '../../i18n/format';
 import AdminUserMenu from '../../components/AdminUserMenu';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
@@ -10,6 +13,7 @@ import { useNotification } from '../../hooks/useNotification';
  * @param {() => void} props.onBack
  */
 function EventDashboard({ onBack }) {
+    const { t } = useTranslation('admin');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리
@@ -42,7 +46,7 @@ function EventDashboard({ onBack }) {
             const res = await axios.get('/api/events', getAuthHeader());
             setEvents(res.data);
         } catch {
-            notify('이벤트 화면 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+            notify(i18n.t('admin:events.loadFailed'), {
                 icon: '⚠️',
                 dedupeKey: 'load-event',
             });
@@ -54,7 +58,7 @@ function EventDashboard({ onBack }) {
             const res = await axios.get('/api/menu', getAuthHeader());
             setMenuList(res.data);
         } catch {
-            notify('이벤트 화면 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+            notify(i18n.t('admin:events.loadFailed'), {
                 icon: '⚠️',
                 dedupeKey: 'load-event',
             });
@@ -83,15 +87,15 @@ function EventDashboard({ onBack }) {
     };
 
     const handleAddEvent = async () => {
-        if (!newEventName.trim()) return notify('이벤트 이름을 입력해주세요!', { icon: '⚠️' });
+        if (!newEventName.trim()) return notify(t('events.nameRequired'), { icon: '⚠️' });
         if (newEventType === 'discount' && (!newDiscountAmount || Number(newDiscountAmount) <= 0)) {
-            return notify('할인 금액을 올바르게 입력해주세요!', { icon: '⚠️' });
+            return notify(t('events.discountInvalid'), { icon: '⚠️' });
         }
         if (hasDailyLimit && (!dailyLimitQty || Number(dailyLimitQty) <= 0)) {
-            return notify('제한 수량을 올바르게 입력해주세요!', { icon: '⚠️' });
+            return notify(t('events.limitInvalid'), { icon: '⚠️' });
         }
         if (hasTargetMenu && selectedMenus.length === 0) {
-            return notify('적용할 메뉴를 최소 1개 이상 선택해주세요!', { icon: '⚠️' });
+            return notify(t('events.menuRequired'), { icon: '⚠️' });
         }
 
         const newEventData = {
@@ -115,7 +119,7 @@ function EventDashboard({ onBack }) {
                 setSelectedMenus([]); // 폼 초기화
             }
         } catch {
-            notify('이벤트 등록에 실패했습니다.', { icon: '⚠️' });
+            notify(t('events.addFailed'), { icon: '⚠️' });
         }
     };
 
@@ -127,16 +131,16 @@ function EventDashboard({ onBack }) {
             await axios.patch(`/api/events/${id}/toggle`, { is_active: !targetEvent.is_active }, getAuthHeader());
             await fetchEvents();
         } catch {
-            notify('상태 변경에 실패했습니다.', { icon: '⚠️' });
+            notify(t('events.statusFailed'), { icon: '⚠️' });
         }
     };
 
     /** @param {string} id */
     const handleDelete = async (id) => {
         if (
-            !(await confirm('이 이벤트를 정말 삭제하시겠습니까?', {
-                title: '이벤트 삭제',
-                confirmText: '삭제',
+            !(await confirm(t('events.deleteConfirm'), {
+                title: t('events.deleteTitle'),
+                confirmText: t('events.delete'),
                 danger: true,
             }))
         )
@@ -145,17 +149,18 @@ function EventDashboard({ onBack }) {
             await axios.delete(`/api/events/${id}`, getAuthHeader());
             await fetchEvents();
         } catch {
-            notify('삭제에 실패했습니다.', { icon: '⚠️' });
+            notify(t('events.deleteFailed'), { icon: '⚠️' });
         }
     };
 
     // 리스트 화면에 보여줄 메뉴 이름 요약 함수
     /** @param {string} target_menus */
     const renderTargetMenus = (target_menus) => {
-        if (!target_menus || target_menus === 'all') return '전체 메뉴';
+        if (!target_menus || target_menus === 'all') return t('events.allMenus');
         try {
             const parsed = JSON.parse(target_menus);
-            if (parsed.length > 2) return `${parsed[0]}, ${parsed[1]} 외 ${parsed.length - 2}개`;
+            if (parsed.length > 2)
+                return t('events.moreMenus', { first: parsed[0], second: parsed[1], count: parsed.length - 2 });
             return parsed.join(', ');
         } catch {
             return target_menus;
@@ -231,20 +236,22 @@ function EventDashboard({ onBack }) {
             <div className="header-bar">
                 <div className="header-left">
                     <Button variant="neutral" icon="⬅" onClick={onBack}>
-                        뒤로
+                        {t('events.back')}
                     </Button>
-                    <h1 className="admin-page-title">🎉 이벤트 관리</h1>
+                    <h1 className="admin-page-title">{t('events.title')}</h1>
                 </div>
                 <AdminUserMenu />
             </div>
 
             <Card className="add-event-card">
-                <h3 style={{ marginTop: 0, marginBottom: '15px', color: 'var(--text-primary)' }}>새로운 이벤트 등록</h3>
+                <h3 style={{ marginTop: 0, marginBottom: '15px', color: 'var(--text-primary)' }}>
+                    {t('events.newTitle')}
+                </h3>
                 <div className="form-row">
                     <input
                         type="text"
                         className="form-input"
-                        placeholder="이벤트명 (예: 오픈 기념 선착순 무료)"
+                        placeholder={t('events.namePlaceholder')}
                         value={newEventName}
                         onChange={(e) => setNewEventName(e.target.value)}
                     />
@@ -253,15 +260,15 @@ function EventDashboard({ onBack }) {
                         value={newEventType}
                         onChange={(e) => setNewEventType(e.target.value)}
                     >
-                        <option value="free">100% 무료 (0원 처리)</option>
-                        <option value="discount">정액 할인 (금액 차감)</option>
+                        <option value="free">{t('events.typeFree')}</option>
+                        <option value="discount">{t('events.typeDiscount')}</option>
                     </select>
                     {newEventType === 'discount' && (
                         <input
                             type="number"
                             className="form-input"
                             style={{ flex: '0 1 120px' }}
-                            placeholder="할인액"
+                            placeholder={t('events.discountPlaceholder')}
                             value={newDiscountAmount}
                             onChange={(e) => setNewDiscountAmount(e.target.value)}
                         />
@@ -277,7 +284,7 @@ function EventDashboard({ onBack }) {
                             onChange={(e) => setHasTargetMenu(e.target.checked)}
                             style={{ width: '18px', height: '18px' }}
                         />
-                        일부 메뉴에만 적용 (체크 해제 시 전체 메뉴)
+                        {t('events.onlySome')}
                     </label>
                 </div>
                 {hasTargetMenu && (
@@ -285,7 +292,7 @@ function EventDashboard({ onBack }) {
                         <div className="menu-pill-box">
                             {menuList.length === 0 ? (
                                 <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                                    메뉴 데이터를 불러오는 중입니다...
+                                    {t('events.menusLoading')}
                                 </span>
                             ) : null}
                             {menuList.map((menu) => (
@@ -321,27 +328,27 @@ function EventDashboard({ onBack }) {
                                 onChange={(e) => setHasDailyLimit(e.target.checked)}
                                 style={{ width: '18px', height: '18px' }}
                             />
-                            하루 한정 수량 설정 (선착순)
+                            {t('events.dailyLimit')}
                         </label>
                         {hasDailyLimit && (
                             <input
                                 type="number"
                                 className="form-input"
                                 style={{ flex: '0 1 150px' }}
-                                placeholder="예: 20 (잔/명)"
+                                placeholder={t('events.limitPlaceholder')}
                                 value={dailyLimitQty}
                                 onChange={(e) => setDailyLimitQty(e.target.value)}
                             />
                         )}
                     </div>
-                    <Button onClick={handleAddEvent}>+ 등록</Button>
+                    <Button onClick={handleAddEvent}>{t('events.register')}</Button>
                 </div>
             </Card>
 
             <div className="event-list">
                 {events.length === 0 ? (
                     <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '30px' }}>
-                        등록된 이벤트가 없습니다.
+                        {t('events.empty')}
                     </p>
                 ) : (
                     events.map((ev) => (
@@ -350,7 +357,9 @@ function EventDashboard({ onBack }) {
                                 <div className="event-name">
                                     {ev.name}
                                     <span className={`badge ${ev.type === 'free' ? 'badge-free' : 'badge-discount'}`}>
-                                        {ev.type === 'free' ? '전액 무료' : `${ev.discount_amount}원 할인`}
+                                        {ev.type === 'free'
+                                            ? t('events.badgeFree')
+                                            : t('events.badgeDiscount', { amount: formatWon(ev.discount_amount) })}
                                     </span>
                                     {ev.daily_limit && (
                                         <span
@@ -361,14 +370,15 @@ function EventDashboard({ onBack }) {
                                                 border: '1px solid var(--danger)',
                                             }}
                                         >
-                                            🔥 하루 {ev.daily_limit}잔 한정
+                                            {t('events.limitBadge', { count: ev.daily_limit })}
                                         </span>
                                     )}
                                     <span className="badge badge-target">🎯 {renderTargetMenus(ev.target_menus)}</span>
                                 </div>
                                 <div className="event-desc">
-                                    캐셔 화면에서 이 버튼을 누르면 결제 금액이{' '}
-                                    {ev.type === 'free' ? '0원으로' : `${ev.discount_amount}원 차감되어`} 처리됩니다.
+                                    {ev.type === 'free'
+                                        ? t('events.descFree')
+                                        : t('events.descDiscount', { amount: formatWon(ev.discount_amount) })}
                                 </div>
                             </div>
 
@@ -377,10 +387,10 @@ function EventDashboard({ onBack }) {
                                     onClick={() => toggleEventStatus(ev.id)}
                                     className={`btn-toggle ${ev.is_active ? 'active' : 'inactive'}`}
                                 >
-                                    {ev.is_active ? '🟢 POS 노출 중' : '⚫ POS 숨김'}
+                                    {ev.is_active ? t('events.visible') : t('events.hidden')}
                                 </button>
                                 <Button variant="danger" size="sm" onClick={() => handleDelete(ev.id)}>
-                                    삭제
+                                    {t('events.delete')}
                                 </Button>
                             </div>
                         </div>
