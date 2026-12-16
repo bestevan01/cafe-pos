@@ -1,5 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatNumber } from '../../i18n/format';
+import { apiErrorMessage } from '../../i18n/apiError';
 import { useNotification } from '../../hooks/useNotification';
 import { slotNames } from '../../utils/slotNames';
 
@@ -10,24 +14,25 @@ import { slotNames } from '../../utils/slotNames';
  * 창고에서 봉지를 세고, 냉장고 앞에서 캔을 세고, 저울을 꺼내 통을 올린다.
  * 한 묶음을 끝내고 다음 자리로 옮기면 되니 오가는 일이 줄고, 빠뜨리기도 어렵다.
  */
+// titleKey·hintKey는 inventory 네임스페이스의 번역 키다.
 const GROUPS = [
     {
         mode: 'pack',
-        title: '봉·줄로 세는 것',
+        titleKey: 'groups.pack.title',
         icon: '📦',
         // 예전 문구는 '뜯지 않은 것만'이었는데 실제로는 뜯은 것도 소수로 적고 계셨다.
         // 화면 설명과 하는 일이 다르면 사람마다 다르게 적는다.
         // '안 뜯은/뜯은'이 아니라 '다 찬/쓰던'으로 부른다. 박스를 먼저 다 뜯어 두는 매장(은혜관)은
         // 박스 안에 가득 찬 줄이 있어도 '안 뜯은 것'이라 부르기 애매해 헷갈렸다. 판단에 필요한 건
         // 포장 상태가 아니라 가득 찬 게 몇 개인지다. 과자처럼 낱개로 세는 품목도 이 묶음에 '개'로 들어온다.
-        hint: '다 찬 것의 개수 + 쓰던 것의 남은 비율. 예) 다 찬 2봉 + 쓰던 봉 30% → 2.3 · 박스를 뜯었어도 가득 찬 줄·봉은 다 찬 것 · 단위가 「개」면 개수 그대로',
+        hintKey: 'groups.pack.hint',
     },
-    { mode: 'each', title: '냉장고', icon: '🧊', hint: '냉장고 안에 있는 개수' },
+    { mode: 'each', titleKey: 'groups.each.title', icon: '🧊', hintKey: 'groups.each.hint' },
     {
         mode: 'weight',
-        title: '저울',
+        titleKey: 'groups.weight.title',
         icon: '⚖️',
-        hint: '쓰고 있는 통·봉지를 통째로 저울에 올린 무게(빈 용기 무게는 앱이 뺍니다) · 안 뜯은 것은 미개봉 칸에 · 저울이 넘치면 「넘침」',
+        hintKey: 'groups.weight.hint',
     },
 ];
 
@@ -47,6 +52,8 @@ const clean = (/** @type {string} */ v) => {
  * @param {{onClose: () => void}} props
  */
 function InventoryCount({ onClose }) {
+    const { t } = useTranslation('inventory');
+    const { t: tc } = useTranslation('common');
     const { notify, confirm } = useNotification();
     const [items, setItems] = useState(/** @type {any[]} */ ([]));
     const [slot, setSlot] = useState('');
@@ -115,7 +122,7 @@ function InventoryCount({ onClose }) {
             }
             setDirty(false);
         } catch {
-            notify('재고 조사 정보를 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-inventory' });
+            notify(i18n.t('inventory:count.loadFailed'), { icon: '⚠️', dedupeKey: 'load-inventory' });
         } finally {
             setLoading(false);
         }
@@ -184,7 +191,7 @@ function InventoryCount({ onClose }) {
         const missing = items.find((i) => !isFilled(i));
         const draft = Boolean(missing);
         if (missing && isFinal) {
-            notify(`"${missing.name}" 수량을 적어주세요.`, { icon: '⚠️' });
+            notify(t('count.quantityMissing', { name: missing.name }), { icon: '⚠️' });
             return;
         }
         if (draft && !dirty && isDraft) {
@@ -193,11 +200,15 @@ function InventoryCount({ onClose }) {
             return;
         }
         const question = draft
-            ? `${items.length - filledCount}개 품목이 비어 있어 임시 저장합니다. 나중에 모두 채워 제출해야 기록됩니다.`
+            ? t('count.draftQuestion', { count: items.length - filledCount })
             : isFinal
-              ? '조사 기록을 고치시겠습니까?'
-              : '재고 조사를 제출하시겠습니까?';
-        if (!(await confirm(question, { confirmText: draft ? '임시 저장' : isFinal ? '수정' : '제출' }))) {
+              ? t('count.editQuestion')
+              : t('count.submitQuestion');
+        if (
+            !(await confirm(question, {
+                confirmText: draft ? t('count.draftSave') : isFinal ? t('count.edit') : t('count.submit'),
+            }))
+        ) {
             return;
         }
 
@@ -225,10 +236,10 @@ function InventoryCount({ onClose }) {
                 await axios.put(`/api/inventory/counts/${existing.id}`, body, authCfg());
                 notify(
                     draft
-                        ? '임시 저장했습니다.'
+                        ? t('count.draftSaved')
                         : isDraft
-                          ? `${existing.slot_label ?? '재고'} 조사를 제출했습니다.`
-                          : '재고 조사 기록을 수정했습니다.',
+                          ? t('count.slotSubmitted', { slot: existing.slot_label ?? t('count.defaultSlot') })
+                          : t('count.edited'),
                     { icon: draft ? '📝' : '✅' },
                 );
             } else {
@@ -237,8 +248,8 @@ function InventoryCount({ onClose }) {
                 // 들고 있던 회차와 실제로 저장된 회차가 다를 수 있다.
                 notify(
                     draft
-                        ? `${res.data?.slot_label ?? '재고'} 조사를 임시 저장했습니다.`
-                        : `${res.data?.slot_label ?? '재고'} 조사를 제출했습니다.`,
+                        ? t('count.slotDraftSaved', { slot: res.data?.slot_label ?? t('count.defaultSlot') })
+                        : t('count.slotSubmitted', { slot: res.data?.slot_label ?? t('count.defaultSlot') }),
                     { icon: draft ? '📝' : '✅' },
                 );
             }
@@ -247,13 +258,13 @@ function InventoryCount({ onClose }) {
             const status = err?.response?.status;
             if (status === 409 || status === 404) {
                 // 다른 기기에서 먼저 저장했거나, 이어서 하던 임시 저장이 그사이 제출·삭제됐다.
-                notify(`${err.response.data?.message ?? '기록이 바뀌었습니다.'} 최신 기록을 불러옵니다.`, {
+                notify(t('count.reloading', { message: apiErrorMessage(err, t('count.changed')) }), {
                     icon: '⚠️',
                 });
                 setLoading(true);
                 await load();
             } else {
-                notify(err?.response?.data?.message || '저장에 실패했습니다.', { icon: '⚠️' });
+                notify(apiErrorMessage(err, t('count.saveFailed')), { icon: '⚠️' });
             }
         } finally {
             setSaving(false);
@@ -264,17 +275,12 @@ function InventoryCount({ onClose }) {
     const close = async () => {
         if (
             dirty &&
-            !(await confirm(
-                isFinal
-                    ? '고친 내용은 저장되지 않습니다.'
-                    : '저장하지 않은 입력은 사라집니다. 자리를 비워야 하면 「임시 저장」을 눌러주세요.',
-                {
-                    title: '그냥 닫을까요?',
-                    confirmText: '그냥 닫기',
-                    cancelText: '계속 입력',
-                    danger: true,
-                },
-            ))
+            !(await confirm(isFinal ? t('count.discardEdits') : t('count.discardInput'), {
+                title: t('count.closeTitle'),
+                confirmText: t('count.closeConfirm'),
+                cancelText: t('count.keepInputting'),
+                danger: true,
+            }))
         ) {
             return;
         }
@@ -285,8 +291,8 @@ function InventoryCount({ onClose }) {
     const discardDraft = async () => {
         if (!existing?.is_draft) return;
         if (
-            !(await confirm('임시 저장한 숫자를 지우고 새로 시작할까요?', {
-                confirmText: '지우기',
+            !(await confirm(t('count.discardDraftConfirm'), {
+                confirmText: t('count.discardDraftButton'),
                 danger: true,
             }))
         ) {
@@ -294,9 +300,9 @@ function InventoryCount({ onClose }) {
         }
         try {
             await axios.delete(`/api/inventory/counts/${existing.id}`, authCfg());
-            notify('임시 저장을 지웠습니다.', { icon: '🗑️' });
+            notify(t('count.draftDiscarded'), { icon: '🗑️' });
         } catch (/** @type {any} */ err) {
-            notify(err?.response?.data?.message || '임시 저장을 지우지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('count.draftDiscardFailed')), { icon: '⚠️' });
         }
         setLoading(true);
         await load();
@@ -357,7 +363,7 @@ function InventoryCount({ onClose }) {
 
             <div className="ic-modal">
                 <div className="ic-head">
-                    <h2 className="ic-title">📦 재고 조사</h2>
+                    <h2 className="ic-title">{t('count.title')}</h2>
                     <div className="ic-slots">
                         {/* 이름이 겹치면(미운영일에 '마감'이 둘 등) 시각을 붙여 구분한다. */}
                         {slotList.map((s, _i, all) => (
@@ -368,26 +374,21 @@ function InventoryCount({ onClose }) {
                                 }`}
                             >
                                 {slotNames(all)(s.slot_key)}
-                                {slots[s.slot_key] ? (slots[s.slot_key].is_draft ? ' 임시 저장' : ' 완료') : ''}
+                                {slots[s.slot_key]
+                                    ? slots[s.slot_key].is_draft
+                                        ? t('count.slotDraft')
+                                        : t('count.slotDone')
+                                    : ''}
                             </span>
                         ))}
                     </div>
-                    {offDay && !loading && (
-                        <p className="ic-note">
-                            오늘은 정해진 조사 회차가 없는 날입니다. 그래도 조사하면 시각에 맞는 회차로 기록됩니다.
-                        </p>
-                    )}
-                    {isFinal && (
-                        <p className="ic-note">
-                            {existing.counted_by_name}님이 제출했습니다. 고쳐서 다시 저장할 수 있습니다.
-                        </p>
-                    )}
+                    {offDay && !loading && <p className="ic-note">{t('count.offDay')}</p>}
+                    {isFinal && <p className="ic-note">{t('count.submittedBy', { name: existing.counted_by_name })}</p>}
                     {isDraft && (
                         <p className="ic-note draft">
-                            {existing.counted_by_name}님이 {existing.slot_label ?? ''} 조사를 임시 저장해 두었습니다. 빈
-                            칸을 모두 채워 제출해야 기록됩니다.
+                            {t('count.draftBy', { name: existing.counted_by_name, slot: existing.slot_label ?? '' })}
                             <button type="button" className="ic-link" onClick={discardDraft}>
-                                지우고 새로 시작
+                                {t('count.startOver')}
                             </button>
                         </p>
                     )}
@@ -395,17 +396,17 @@ function InventoryCount({ onClose }) {
 
                 <div className="ic-body">
                     {loading ? (
-                        <p className="ic-loading">불러오는 중…</p>
+                        <p className="ic-loading">{t('count.loading')}</p>
                     ) : items.length === 0 ? (
-                        <p className="ic-loading">조사할 품목이 없습니다. 관리자에게 문의하세요.</p>
+                        <p className="ic-loading">{t('count.noItems')}</p>
                     ) : (
                         grouped.map((g) => (
                             <div className="ic-group" key={g.mode}>
                                 <div className="ic-group-head">
                                     <span className="ic-group-name">
-                                        {g.icon} {g.title}
+                                        {g.icon} {t(g.titleKey)}
                                     </span>
-                                    <span className="ic-group-hint">{g.hint}</span>
+                                    <span className="ic-group-hint">{t(g.hintKey)}</span>
                                 </div>
                                 {g.list.map((item) => {
                                     const v = values[item.id] ?? { quantity: '', spare: '' };
@@ -420,10 +421,19 @@ function InventoryCount({ onClose }) {
                                                 {prev && (
                                                     <span className="ic-prev">
                                                         {prev.over_scale
-                                                            ? `직전 ${Number(prev.quantity)}${item.count_unit} 넘음`
-                                                            : `직전 ${Number(prev.quantity)}${item.count_unit}`}
+                                                            ? t('count.prevOver', {
+                                                                  qty: Number(prev.quantity),
+                                                                  unit: item.count_unit,
+                                                              })
+                                                            : t('count.prev', {
+                                                                  qty: Number(prev.quantity),
+                                                                  unit: item.count_unit,
+                                                              })}
                                                         {item.measure_mode === 'weight' && prev.spare_count > 0
-                                                            ? ` · 미개봉 ${Number(prev.spare_count)}${item.container_unit ?? '통'}`
+                                                            ? t('count.prevSpare', {
+                                                                  qty: Number(prev.spare_count),
+                                                                  unit: item.container_unit ?? '통',
+                                                              })
                                                             : ''}
                                                     </span>
                                                 )}
@@ -431,14 +441,14 @@ function InventoryCount({ onClose }) {
 
                                             {item.measure_mode === 'weight' && (
                                                 <div>
-                                                    <div className="ic-sub">미개봉</div>
+                                                    <div className="ic-sub">{t('count.sealed')}</div>
                                                     <div className="ic-field">
                                                         <input
                                                             inputMode="decimal"
                                                             value={v.spare}
                                                             placeholder="0"
                                                             onChange={(e) => setValue(item.id, 'spare', e.target.value)}
-                                                            aria-label={`${item.name} 미개봉 수량`}
+                                                            aria-label={t('count.sealedAria', { name: item.name })}
                                                         />
                                                         <span className="ic-unit">{item.container_unit ?? '통'}</span>
                                                     </div>
@@ -446,19 +456,23 @@ function InventoryCount({ onClose }) {
                                             )}
 
                                             <div>
-                                                {item.measure_mode === 'weight' && <div className="ic-sub">저울</div>}
+                                                {item.measure_mode === 'weight' && (
+                                                    <div className="ic-sub">{t('count.scale')}</div>
+                                                )}
                                                 <div className="ic-field">
                                                     <input
                                                         inputMode="decimal"
                                                         value={v.quantity}
                                                         disabled={Boolean(v.over)}
-                                                        placeholder={v.over ? `${scaleMax} 넘음` : ''}
+                                                        placeholder={
+                                                            v.over ? t('count.overPlaceholder', { max: scaleMax }) : ''
+                                                        }
                                                         onChange={(e) =>
                                                             item.measure_mode === 'weight'
                                                                 ? setWeight(item.id, e.target.value)
                                                                 : setValue(item.id, 'quantity', e.target.value)
                                                         }
-                                                        aria-label={`${item.name} 수량`}
+                                                        aria-label={t('count.qtyAria', { name: item.name })}
                                                     />
                                                     <span className="ic-unit">{item.count_unit}</span>
                                                     {/* 저울 최대 무게를 넘는 통(거의 가득 찬 통)은 잴 수 없다. */}
@@ -469,7 +483,7 @@ function InventoryCount({ onClose }) {
                                                             aria-pressed={Boolean(v.over)}
                                                             onClick={() => toggleOver(item.id)}
                                                         >
-                                                            넘침
+                                                            {t('count.over')}
                                                         </button>
                                                     )}
                                                 </div>
@@ -482,18 +496,29 @@ function InventoryCount({ onClose }) {
                                                 item.measure_mode === 'pack' &&
                                                 per &&
                                                 per !== 1
-                                                    ? `≈ ${Math.round(qty * per).toLocaleString()}${item.base_unit}`
+                                                    ? `≈ ${formatNumber(Math.round(qty * per))}${item.base_unit}`
                                                     : ''}
                                                 {item.measure_mode === 'weight' && v.over
                                                     ? item.tare_g != null
-                                                        ? `순 ${Math.max(0, Math.round(scaleMax - Number(item.tare_g))).toLocaleString()}g 이상`
-                                                        : `${scaleMax.toLocaleString()}g 이상`
+                                                        ? t('count.netAtLeast', {
+                                                              n: formatNumber(
+                                                                  Math.max(
+                                                                      0,
+                                                                      Math.round(scaleMax - Number(item.tare_g)),
+                                                                  ),
+                                                              ),
+                                                          })
+                                                        : t('count.atLeast', { n: formatNumber(scaleMax) })
                                                     : ''}
                                                 {item.measure_mode === 'weight' &&
                                                 !v.over &&
                                                 item.tare_g != null &&
                                                 v.quantity !== ''
-                                                    ? `순 ${Math.max(0, Math.round(qty - Number(item.tare_g))).toLocaleString()}g`
+                                                    ? t('count.net', {
+                                                          n: formatNumber(
+                                                              Math.max(0, Math.round(qty - Number(item.tare_g))),
+                                                          ),
+                                                      })
                                                     : ''}
                                             </span>
                                         </div>
@@ -506,7 +531,7 @@ function InventoryCount({ onClose }) {
                     {!loading && items.length > 0 && (
                         <textarea
                             className="ic-memo"
-                            placeholder="특이사항이 있으면 적어주세요 (선택)"
+                            placeholder={t('count.memoPlaceholder')}
                             value={memo}
                             onChange={(e) => {
                                 setDirty(true);
@@ -519,7 +544,7 @@ function InventoryCount({ onClose }) {
                 <div className="ic-foot">
                     <span className="ic-count">{items.length > 0 && `${filledCount} / ${items.length}`}</span>
                     <button className="ic-btn ghost" onClick={close}>
-                        닫기
+                        {tc('actions.close')}
                     </button>
                     {/* 빈 칸이 있으면 임시 저장, 다 채우면 제출. 누르기 전에 어느 쪽인지 버튼에서 보인다. */}
                     <button
@@ -527,7 +552,13 @@ function InventoryCount({ onClose }) {
                         onClick={submit}
                         disabled={saving || loading || items.length === 0}
                     >
-                        {saving ? '저장 중…' : isFinal ? '수정 저장' : complete ? '제출' : '임시 저장'}
+                        {saving
+                            ? t('count.saving')
+                            : isFinal
+                              ? t('count.saveEdit')
+                              : complete
+                                ? t('count.submit')
+                                : t('count.draftSave')}
                     </button>
                 </div>
             </div>

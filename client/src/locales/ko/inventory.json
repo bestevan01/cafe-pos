@@ -1,0 +1,67 @@
+{
+  "groups": {
+    "pack": {
+      "title": "봉·줄로 세는 것",
+      "hint": "다 찬 것의 개수 + 쓰던 것의 남은 비율. 예) 다 찬 2봉 + 쓰던 봉 30% → 2.3 · 박스를 뜯었어도 가득 찬 줄·봉은 다 찬 것 · 단위가 「개」면 개수 그대로"
+    },
+    "each": {
+      "title": "냉장고",
+      "hint": "냉장고 안에 있는 개수"
+    },
+    "weight": {
+      "title": "저울",
+      "hint": "쓰고 있는 통·봉지를 통째로 저울에 올린 무게(빈 용기 무게는 앱이 뺍니다) · 안 뜯은 것은 미개봉 칸에 · 저울이 넘치면 「넘침」"
+    }
+  },
+  "count": {
+    "loadFailed": "재고 조사 정보를 불러오지 못했습니다.",
+    "quantityMissing": "\"{{name}}\" 수량을 적어주세요.",
+    "draftQuestion": "{{count}}개 품목이 비어 있어 임시 저장합니다. 나중에 모두 채워 제출해야 기록됩니다.",
+    "editQuestion": "조사 기록을 고치시겠습니까?",
+    "submitQuestion": "재고 조사를 제출하시겠습니까?",
+    "draftSave": "임시 저장",
+    "edit": "수정",
+    "submit": "제출",
+    "draftSaved": "임시 저장했습니다.",
+    "defaultSlot": "재고",
+    "slotSubmitted": "{{slot}} 조사를 제출했습니다.",
+    "edited": "재고 조사 기록을 수정했습니다.",
+    "slotDraftSaved": "{{slot}} 조사를 임시 저장했습니다.",
+    "changed": "기록이 바뀌었습니다.",
+    "reloading": "{{message}} 최신 기록을 불러옵니다.",
+    "saveFailed": "저장에 실패했습니다.",
+    "discardEdits": "고친 내용은 저장되지 않습니다.",
+    "discardInput": "저장하지 않은 입력은 사라집니다. 자리를 비워야 하면 「임시 저장」을 눌러주세요.",
+    "closeTitle": "그냥 닫을까요?",
+    "closeConfirm": "그냥 닫기",
+    "keepInputting": "계속 입력",
+    "discardDraftConfirm": "임시 저장한 숫자를 지우고 새로 시작할까요?",
+    "discardDraftButton": "지우기",
+    "draftDiscarded": "임시 저장을 지웠습니다.",
+    "draftDiscardFailed": "임시 저장을 지우지 못했습니다.",
+    "title": "📦 재고 조사",
+    "slotDraft": " 임시 저장",
+    "slotDone": " 완료",
+    "offDay": "오늘은 정해진 조사 회차가 없는 날입니다. 그래도 조사하면 시각에 맞는 회차로 기록됩니다.",
+    "submittedBy": "{{name}}님이 제출했습니다. 고쳐서 다시 저장할 수 있습니다.",
+    "draftBy": "{{name}}님이 {{slot}} 조사를 임시 저장해 두었습니다. 빈 칸을 모두 채워 제출해야 기록됩니다.",
+    "startOver": "지우고 새로 시작",
+    "loading": "불러오는 중…",
+    "noItems": "조사할 품목이 없습니다. 관리자에게 문의하세요.",
+    "prev": "직전 {{qty}}{{unit}}",
+    "prevOver": "직전 {{qty}}{{unit}} 넘음",
+    "prevSpare": " · 미개봉 {{qty}}{{unit}}",
+    "sealed": "미개봉",
+    "sealedAria": "{{name}} 미개봉 수량",
+    "scale": "저울",
+    "overPlaceholder": "{{max}} 넘음",
+    "qtyAria": "{{name}} 수량",
+    "over": "넘침",
+    "netAtLeast": "순 {{n}}g 이상",
+    "atLeast": "{{n}}g 이상",
+    "net": "순 {{n}}g",
+    "memoPlaceholder": "특이사항이 있으면 적어주세요 (선택)",
+    "saving": "저장 중…",
+    "saveEdit": "수정 저장"
+  }
+}
