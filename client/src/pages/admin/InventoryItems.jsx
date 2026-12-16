@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
+import { Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatNumber } from '../../i18n/format';
+import { apiErrorMessage } from '../../i18n/apiError';
 import StatsLayout from '../../components/stats/StatsLayout';
 import StatCard from '../../components/stats/StatCard';
 import AdminUserMenu from '../../components/AdminUserMenu';
@@ -7,18 +12,19 @@ import { useNotification } from '../../hooks/useNotification';
 import { useDragSort } from '../../hooks/useDragSort';
 import SlotSchedule from '../../components/SlotSchedule';
 
+// labelKey·hintKey는 inventory 네임스페이스의 번역 키다.
 const MODES = [
     {
         key: 'pack',
-        label: '봉·줄로 세는 것',
+        labelKey: 'groups.pack.title',
         // 봉마다 개수가 들쭉날쭉한 품목(빨대)은 환산을 비워 두게 한다. 틀린 환산을 보여주느니 안 보여주는 편이 낫다.
-        hint: '직원은 「다 찬 것의 개수 + 쓰던 것의 남은 비율」을 숫자 하나로 적습니다(다 찬 2봉 + 쓰던 봉 30% → 2.3). 한 단위가 몇 개인지 적으면 개수로도 보여줍니다. 빨대처럼 일정하지 않으면 비워두세요. 과자처럼 낱개로 세는 것은 단위를 「개」, 1개 = 1개로 두세요.',
+        hintKey: 'groups.pack.itemsHint',
     },
-    { key: 'each', label: '냉장고', hint: '냉장고 안의 개수를 낱개로 셉니다.' },
+    { key: 'each', labelKey: 'groups.each.title', hintKey: 'groups.each.itemsHint' },
     {
         key: 'weight',
-        label: '저울',
-        hint: '직원은 미개봉 용기 개수와, 쓰고 있는 용기를 통째로 저울에 올린 무게를 적습니다. 빈 용기 무게는 다 쓴 용기를 씻어 말린 뒤 재서 넣어주세요. 나중에 넣어도 지난 기록에 반영됩니다.',
+        labelKey: 'groups.weight.title',
+        hintKey: 'groups.weight.itemsHint',
     },
 ];
 
@@ -29,7 +35,7 @@ const MODES = [
  * 세 묶음을 한 훅으로 다루면 끌던 행이 어느 묶음 것인지 알 수 없다.
  *
  * @param {object} props
- * @param {{key: string, label: string, hint: string}} props.mode
+ * @param {{key: string, labelKey: string, hintKey: string}} props.mode
  * @param {any[]} props.list
  * @param {any[]} props.units
  * @param {boolean} props.loading
@@ -56,6 +62,7 @@ function ModeCard({
     scaleRev,
     onScaleMax,
 }) {
+    const { t } = useTranslation('inventory');
     // 순서는 부모가 들고 있는다. 여기서 사본을 두면 부모 목록과 어긋날 수 있다.
     // 드래그 effect가 옛 클로저를 붙잡지 않도록 콜백만 ref로 최신화한다(위생 점검과 같은 방식).
     const cbRef = useRef({ onReorder, onCommit });
@@ -71,24 +78,27 @@ function ModeCard({
     const order = list;
 
     return (
-        <StatCard title={mode.label} icon="📦" wide loading={loading} subtitle={`${order.length}개`}>
-            <p className="ii-hint">{mode.hint}</p>
+        <StatCard
+            title={t(mode.labelKey)}
+            icon="📦"
+            wide
+            loading={loading}
+            subtitle={t('items.countSubtitle', { n: order.length })}
+        >
+            <p className="ii-hint">{t(mode.hintKey)}</p>
             {mode.key === 'weight' && (
                 <div className="ii-scale">
                     <span className="ii-field">
-                        저울 최대 무게
+                        {t('items.scaleMax')}
                         <input
                             key={`${scaleMax}-${scaleRev}`}
                             defaultValue={scaleMax}
                             onBlur={(e) => onScaleMax(e.target.value)}
-                            aria-label="저울 최대 무게"
+                            aria-label={t('items.scaleMax')}
                         />
                         g
                     </span>
-                    <span className="ii-hint">
-                        이보다 무거우면 직원이 「넘침」으로 기록합니다. 주문 기준은 &lsquo;저울 최대 무게 − 빈 용기
-                        무게&rsquo;보다 낮게 잡아주세요.
-                    </span>
+                    <span className="ii-hint">{t('items.scaleMaxHint')}</span>
                 </div>
             )}
             {/* useDragSort의 마크업 약속: 목록에 data-drag-list, 행에 data-drag-row + data-drag-id.
@@ -104,7 +114,7 @@ function ModeCard({
                         <button
                             className="ii-grip"
                             onPointerDown={(e) => dragStart(e, idx, item.id)}
-                            aria-label={`${item.name} 순서 바꾸기`}
+                            aria-label={t('items.reorderAria', { name: item.name })}
                         >
                             ⠿
                         </button>
@@ -116,7 +126,7 @@ function ModeCard({
                                 <select
                                     value={item.count_unit}
                                     onChange={(e) => patch(item, 'count_unit', e.target.value)}
-                                    aria-label={`${item.name} 세는 단위`}
+                                    aria-label={t('items.countUnitAria', { name: item.name })}
                                 >
                                     {/* 목록에 없는 값이 이미 들어 있을 수 있다(단위를 지운 뒤 등).
                                     그대로 두면 select가 첫 항목으로 튀어 조용히 바뀌므로 함께 싣는다. */}
@@ -132,9 +142,9 @@ function ModeCard({
                                 =
                                 <input
                                     defaultValue={item.count_per_pack == null ? '' : Number(item.count_per_pack)}
-                                    placeholder="일정하지 않음"
+                                    placeholder={t('items.noFixed')}
                                     onBlur={(e) => patchNumber(item, 'count_per_pack', e.target.value)}
-                                    aria-label={`${item.name} 한 팩의 양`}
+                                    aria-label={t('items.packAmountAria', { name: item.name })}
                                 />
                                 {item.count_per_pack == null ? '' : item.base_unit}
                             </span>
@@ -144,11 +154,11 @@ function ModeCard({
                             <>
                                 {/* 용기 이름. 원두처럼 봉지인 품목이 '미개봉 4통'으로 보이면 헷갈린다. */}
                                 <span className="ii-field">
-                                    용기
+                                    {t('items.container')}
                                     <select
                                         value={item.container_unit ?? '통'}
                                         onChange={(e) => patch(item, 'container_unit', e.target.value)}
-                                        aria-label={`${item.name} 용기 이름`}
+                                        aria-label={t('items.containerAria', { name: item.name })}
                                     >
                                         {!units.some((u) => u.name === (item.container_unit ?? '통')) && (
                                             <option value={item.container_unit ?? '통'}>
@@ -163,21 +173,21 @@ function ModeCard({
                                     </select>
                                 </span>
                                 <span className="ii-field">
-                                    빈 {item.container_unit ?? '통'} 무게
+                                    {t('items.emptyWeight', { unit: item.container_unit ?? '통' })}
                                     <input
                                         defaultValue={item.tare_g == null ? '' : Number(item.tare_g)}
-                                        placeholder="아직"
+                                        placeholder={t('items.notYet')}
                                         onBlur={(e) => patchNumber(item, 'tare_g', e.target.value)}
-                                        aria-label={`${item.name} 빈 용기 무게`}
+                                        aria-label={t('items.emptyWeightAria', { name: item.name })}
                                     />
                                     g
                                 </span>
                                 <span className="ii-field">
-                                    가득 찼을 때
+                                    {t('items.whenFull')}
                                     <input
                                         defaultValue={Number(item.count_per_pack)}
                                         onBlur={(e) => patchNumber(item, 'count_per_pack', e.target.value)}
-                                        aria-label={`${item.name} 가득 찼을 때 내용물`}
+                                        aria-label={t('items.whenFullAria', { name: item.name })}
                                     />
                                     g
                                 </span>
@@ -188,16 +198,16 @@ function ModeCard({
                         <span className="ii-field alert">
                             <input
                                 defaultValue={item.low_threshold == null ? '' : Number(item.low_threshold)}
-                                placeholder="안 함"
+                                placeholder={t('items.never')}
                                 onBlur={(e) => patchNumber(item, 'low_threshold', e.target.value)}
-                                aria-label={`${item.name} 주문 알림 기준`}
+                                aria-label={t('items.thresholdAria', { name: item.name })}
                             />
-                            {mode.key === 'weight' ? 'g' : item.count_unit} 이하면 주문
+                            {t('items.belowOrder', { unit: mode.key === 'weight' ? 'g' : item.count_unit })}
                         </span>
 
                         {/* ✕는 지우는 것처럼 보인다. 실제로는 조사 목록에서 빼는 것(기록은 남는다). */}
                         <button className="ii-x" onClick={() => retire(item)}>
-                            빼기
+                            {t('items.retire')}
                         </button>
 
                         {/* 저울이 넘치면 '○g 이상'만 안다. 기준이 그보다 높으면 주문이 필요한지 판단할 수 없다.
@@ -209,14 +219,15 @@ function ModeCard({
                                 Number(item.count_per_pack) + Number(item.tare_g ?? 0) > scaleMax) &&
                             Number(item.low_threshold) >= scaleMax - Number(item.tare_g ?? 0) && (
                                 <span className="ii-warn">
-                                    ⚠️ 주문 기준을 {Math.max(0, scaleMax - Number(item.tare_g ?? 0)).toLocaleString()}g
-                                    아래로 낮춰주세요. 저울이 넘치면 주문이 필요한지 판단할 수 없습니다.
+                                    {t('items.thresholdWarn', {
+                                        max: formatNumber(Math.max(0, scaleMax - Number(item.tare_g ?? 0))),
+                                    })}
                                 </span>
                             )}
                     </div>
                 ))}
             </div>
-            {order.length === 0 && <p className="ii-hint">아직 없습니다.</p>}
+            {order.length === 0 && <p className="ii-hint">{t('items.none')}</p>}
         </StatCard>
     );
 }
@@ -234,6 +245,7 @@ function ModeCard({
  * @param {{onBack: () => void}} props
  */
 function InventoryItems({ onBack }) {
+    const { t } = useTranslation('inventory');
     const { notify, confirm } = useNotification();
     const [items, setItems] = useState(/** @type {any[]} */ ([]));
     const [units, setUnits] = useState(/** @type {any[]} */ ([]));
@@ -260,7 +272,7 @@ function InventoryItems({ onBack }) {
             setScaleMax(Number(settingRes.data.scale_max_g) || 1000);
             setDraft((d) => (d.unit ? d : { ...d, unit: unitRes.data[0]?.name ?? '개' }));
         } catch {
-            notify('품목을 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-inv-items' });
+            notify(i18n.t('inventory:items.loadFailed'), { icon: '⚠️', dedupeKey: 'load-inv-items' });
         } finally {
             setLoading(false);
         }
@@ -278,10 +290,10 @@ function InventoryItems({ onBack }) {
         try {
             await axios.put('/api/admin/inventory/settings', { scale_max_g: v }, authCfg());
             setScaleMax(v);
-            notify(`저울 최대 무게를 ${v.toLocaleString()}g으로 저장했습니다.`, { icon: '✅' });
+            notify(t('items.scaleSaved', { value: formatNumber(v) }), { icon: '✅' });
         } catch (/** @type {any} */ err) {
             setScaleRev((n) => n + 1);
-            notify(err?.response?.data?.message || '저울 최대 무게를 저장하지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('items.scaleSaveFailed')), { icon: '⚠️' });
         }
     };
 
@@ -293,7 +305,7 @@ function InventoryItems({ onBack }) {
             await axios.patch(`/api/admin/inventory/items/${item.id}`, { [field]: value }, authCfg());
         } catch (/** @type {any} */ err) {
             setItems(before);
-            notify(err?.response?.data?.message || '저장하지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('items.saveFailed')), { icon: '⚠️' });
         }
     };
 
@@ -327,16 +339,16 @@ function InventoryItems({ onBack }) {
         try {
             await axios.put('/api/admin/inventory/items/order', { ids: merged.map((i) => i.id) }, authCfg());
         } catch {
-            notify('순서를 저장하지 못했습니다.', { icon: '⚠️', dedupeKey: 'inv-order' });
+            notify(t('items.orderSaveFailed'), { icon: '⚠️', dedupeKey: 'inv-order' });
             void load();
         }
     };
 
     const add = async () => {
         const name = draft.name.trim();
-        if (!name) return notify('품목 이름을 적어주세요.', { icon: '⚠️' });
+        if (!name) return notify(t('items.nameRequired'), { icon: '⚠️' });
         const per = Number(draft.per || 1);
-        if (!(per > 0)) return notify('한 팩의 양은 0보다 커야 합니다.', { icon: '⚠️' });
+        if (!(per > 0)) return notify(t('items.perPositive'), { icon: '⚠️' });
         try {
             await axios.post(
                 '/api/admin/inventory/items',
@@ -354,7 +366,7 @@ function InventoryItems({ onBack }) {
             setDraft({ ...draft, name: '', per: '' });
             await load();
         } catch (/** @type {any} */ err) {
-            notify(err?.response?.data?.message || '품목을 추가하지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('items.addFailed')), { icon: '⚠️' });
         }
     };
 
@@ -366,7 +378,7 @@ function InventoryItems({ onBack }) {
             setNewUnit('');
             await load();
         } catch (/** @type {any} */ err) {
-            notify(err?.response?.data?.message || '단위를 추가하지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('items.unitAddFailed')), { icon: '⚠️' });
         }
     };
 
@@ -377,13 +389,13 @@ function InventoryItems({ onBack }) {
             await load();
         } catch (/** @type {any} */ err) {
             // 쓰고 있는 단위면 서버가 막는다. 어느 품목이 쓰는지까지 알려준다.
-            notify(err?.response?.data?.message || '단위를 지우지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('items.unitRemoveFailed')), { icon: '⚠️' });
         }
     };
 
     /** @param {any} item */
     const retire = async (item) => {
-        if (!(await confirm(`"${item.name}"을(를) 조사 목록에서 빼시겠습니까?`, { confirmText: '빼기' }))) return;
+        if (!(await confirm(t('items.retireConfirm', { name: item.name }), { confirmText: t('items.retire') }))) return;
         // 지우지 않고 끈다. 지난 조사 기록에 그 품목이 남아 있어야 한다.
         await patch(item, 'is_active', false);
     };
@@ -392,7 +404,7 @@ function InventoryItems({ onBack }) {
     const retired = items.filter((i) => !i.is_active);
 
     return (
-        <StatsLayout title="📋 재고 품목 관리" onBack={onBack} actions={<AdminUserMenu />}>
+        <StatsLayout title={t('items.title')} onBack={onBack} actions={<AdminUserMenu />}>
             <style>{`
                 .ii-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border-color, #f1f1f1); background: var(--card-bg, #fff); }
                 .ii-row.dragging { opacity: .5; }
@@ -440,18 +452,18 @@ function InventoryItems({ onBack }) {
                 />
             ))}
 
-            <StatCard title="품목 추가" icon="➕" wide>
+            <StatCard title={t('items.addCard')} icon="➕" wide>
                 <div className="ii-add">
                     <input
                         className="name"
-                        placeholder="품목 이름 (예: 컵홀더(병역))"
+                        placeholder={t('items.namePlaceholder')}
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                     />
                     <select value={draft.mode} onChange={(e) => setDraft({ ...draft, mode: e.target.value })}>
                         {MODES.map((m) => (
                             <option key={m.key} value={m.key}>
-                                {m.label}
+                                {t(m.labelKey)}
                             </option>
                         ))}
                     </select>
@@ -459,7 +471,7 @@ function InventoryItems({ onBack }) {
                         <select
                             value={draft.container}
                             onChange={(e) => setDraft({ ...draft, container: e.target.value })}
-                            aria-label="용기 이름"
+                            aria-label={t('items.containerSelectAria')}
                         >
                             {!units.some((u) => u.name === draft.container) && (
                                 <option value={draft.container}>{draft.container}</option>
@@ -484,20 +496,18 @@ function InventoryItems({ onBack }) {
                         className="small"
                         placeholder={
                             draft.mode === 'weight'
-                                ? `한 ${draft.container || '통'} g`
-                                : `1${draft.unit || '단위'}=몇 개`
+                                ? t('items.perWeightPlaceholder', { container: draft.container || '통' })
+                                : t('items.perPackPlaceholder', { unit: draft.unit || t('items.defaultUnit') })
                         }
                         value={draft.per}
                         onChange={(e) => setDraft({ ...draft, per: e.target.value.replace(/[^0-9.]/g, '') })}
                     />
                     <button className="ii-btn" onClick={add}>
-                        추가
+                        {t('items.add')}
                     </button>
                 </div>
                 <p className="ii-hint">
-                    왼쪽부터 <b>이름 · 어디서 세는지 · 세는 단위 · 한 단위가 얼마인지</b> 순입니다. 예를 들어
-                    페트컵(기본)을 <b>봉 / 50 / 개</b>로 넣어두면, 직원은 <b>13</b>만 적고 화면에 650개로 나옵니다.
-                    품목은 이 매장에만 만들어집니다.
+                    <Trans i18nKey="items.addHint" ns="inventory" components={{ b: <b /> }} />
                 </p>
             </StatCard>
 
@@ -505,21 +515,26 @@ function InventoryItems({ onBack }) {
                 두 곳에 있으면 어디서 바꿔야 하는지 헷갈린다. */}
             <SlotSchedule
                 endpoint="/api/admin/inventory/slots"
-                title="조사 회차"
-                work="조사"
-                emptyHint="추가하기 전까지는 하루 한 번('조사')으로 기록되고, 조사 시각 알림도 나가지 않습니다."
+                title={t('items.slotTitle')}
+                work={t('items.slotWork')}
+                emptyHint={t('items.slotEmptyHint')}
             />
 
-            <StatCard title="세는 단위" icon="📏" wide subtitle={`${units.length}개`}>
-                <p className="ii-hint">
-                    품목에서 고를 수 있는 단위 목록입니다. 여기 추가해도 품목은 바뀌지 않으니 품목마다 단위를
-                    골라주세요. 한 단위가 몇 개인지는 품목에서 정합니다.
-                </p>
+            <StatCard
+                title={t('items.unitsTitle')}
+                icon="📏"
+                wide
+                subtitle={t('items.countSubtitle', { n: units.length })}
+            >
+                <p className="ii-hint">{t('items.unitsHint')}</p>
                 <div className="ii-units">
                     {units.map((u) => (
                         <span className="ii-unit" key={u.id}>
                             {u.name}
-                            <button onClick={() => removeUnit(u)} aria-label={`${u.name} 지우기`}>
+                            <button
+                                onClick={() => removeUnit(u)}
+                                aria-label={t('items.unitRemoveAria', { name: u.name })}
+                            >
                                 ✕
                             </button>
                         </span>
@@ -528,26 +543,31 @@ function InventoryItems({ onBack }) {
                 <div className="ii-add">
                     <input
                         className="small"
-                        placeholder="새 단위"
+                        placeholder={t('items.newUnit')}
                         value={newUnit}
                         maxLength={10}
                         onChange={(e) => setNewUnit(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && addUnit()}
                     />
                     <button className="ii-btn" onClick={addUnit}>
-                        추가
+                        {t('items.add')}
                     </button>
                 </div>
             </StatCard>
 
             {retired.length > 0 && (
-                <StatCard title="뺀 품목" icon="🗄️" wide subtitle={`${retired.length}개`}>
-                    <p className="ii-hint">지난 조사 기록에는 그대로 남아 있습니다.</p>
+                <StatCard
+                    title={t('items.retiredTitle')}
+                    icon="🗄️"
+                    wide
+                    subtitle={t('items.countSubtitle', { n: retired.length })}
+                >
+                    <p className="ii-hint">{t('items.retiredHint')}</p>
                     {retired.map((item) => (
                         <div className="ii-row" key={item.id}>
                             <span className="ii-name">{item.name}</span>
                             <button className="ii-restore" onClick={() => patch(item, 'is_active', true)}>
-                                되돌리기
+                                {t('items.restore')}
                             </button>
                         </div>
                     ))}

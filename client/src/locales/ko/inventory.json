@@ -2,15 +2,18 @@
   "groups": {
     "pack": {
       "title": "봉·줄로 세는 것",
-      "hint": "다 찬 것의 개수 + 쓰던 것의 남은 비율. 예) 다 찬 2봉 + 쓰던 봉 30% → 2.3 · 박스를 뜯었어도 가득 찬 줄·봉은 다 찬 것 · 단위가 「개」면 개수 그대로"
+      "hint": "다 찬 것의 개수 + 쓰던 것의 남은 비율. 예) 다 찬 2봉 + 쓰던 봉 30% → 2.3 · 박스를 뜯었어도 가득 찬 줄·봉은 다 찬 것 · 단위가 「개」면 개수 그대로",
+      "itemsHint": "직원은 「다 찬 것의 개수 + 쓰던 것의 남은 비율」을 숫자 하나로 적습니다(다 찬 2봉 + 쓰던 봉 30% → 2.3). 한 단위가 몇 개인지 적으면 개수로도 보여줍니다. 빨대처럼 일정하지 않으면 비워두세요. 과자처럼 낱개로 세는 것은 단위를 「개」, 1개 = 1개로 두세요."
     },
     "each": {
       "title": "냉장고",
-      "hint": "냉장고 안에 있는 개수"
+      "hint": "냉장고 안에 있는 개수",
+      "itemsHint": "냉장고 안의 개수를 낱개로 셉니다."
     },
     "weight": {
       "title": "저울",
-      "hint": "쓰고 있는 통·봉지를 통째로 저울에 올린 무게(빈 용기 무게는 앱이 뺍니다) · 안 뜯은 것은 미개봉 칸에 · 저울이 넘치면 「넘침」"
+      "hint": "쓰고 있는 통·봉지를 통째로 저울에 올린 무게(빈 용기 무게는 앱이 뺍니다) · 안 뜯은 것은 미개봉 칸에 · 저울이 넘치면 「넘침」",
+      "itemsHint": "직원은 미개봉 용기 개수와, 쓰고 있는 용기를 통째로 저울에 올린 무게를 적습니다. 빈 용기 무게는 다 쓴 용기를 씻어 말린 뒤 재서 넣어주세요. 나중에 넣어도 지난 기록에 반영됩니다."
     }
   },
   "count": {
@@ -91,5 +94,57 @@
     "using": "쓰던 것 {{percent}}%",
     "noSpareUsing": "여분 없음 · {{using}}",
     "none": "없음"
+  },
+  "items": {
+    "countSubtitle": "{{n}}개",
+    "scaleMax": "저울 최대 무게",
+    "scaleMaxHint": "이보다 무거우면 직원이 「넘침」으로 기록합니다. 주문 기준은 ‘저울 최대 무게 − 빈 용기 무게’보다 낮게 잡아주세요.",
+    "reorderAria": "{{name}} 순서 바꾸기",
+    "countUnitAria": "{{name}} 세는 단위",
+    "noFixed": "일정하지 않음",
+    "packAmountAria": "{{name}} 한 팩의 양",
+    "container": "용기",
+    "containerAria": "{{name}} 용기 이름",
+    "emptyWeight": "빈 {{unit}} 무게",
+    "notYet": "아직",
+    "emptyWeightAria": "{{name}} 빈 용기 무게",
+    "whenFull": "가득 찼을 때",
+    "whenFullAria": "{{name}} 가득 찼을 때 내용물",
+    "never": "안 함",
+    "thresholdAria": "{{name}} 주문 알림 기준",
+    "belowOrder": "{{unit}} 이하면 주문",
+    "retire": "빼기",
+    "thresholdWarn": "⚠️ 주문 기준을 {{max}}g 아래로 낮춰주세요. 저울이 넘치면 주문이 필요한지 판단할 수 없습니다.",
+    "none": "아직 없습니다.",
+    "loadFailed": "품목을 불러오지 못했습니다.",
+    "scaleSaved": "저울 최대 무게를 {{value}}g으로 저장했습니다.",
+    "scaleSaveFailed": "저울 최대 무게를 저장하지 못했습니다.",
+    "saveFailed": "저장하지 못했습니다.",
+    "orderSaveFailed": "순서를 저장하지 못했습니다.",
+    "nameRequired": "품목 이름을 적어주세요.",
+    "perPositive": "한 팩의 양은 0보다 커야 합니다.",
+    "addFailed": "품목을 추가하지 못했습니다.",
+    "unitAddFailed": "단위를 추가하지 못했습니다.",
+    "unitRemoveFailed": "단위를 지우지 못했습니다.",
+    "retireConfirm": "\"{{name}}\"을(를) 조사 목록에서 빼시겠습니까?",
+    "title": "📋 재고 품목 관리",
+    "addCard": "품목 추가",
+    "namePlaceholder": "품목 이름 (예: 컵홀더(병역))",
+    "containerSelectAria": "용기 이름",
+    "perWeightPlaceholder": "한 {{container}} g",
+    "perPackPlaceholder": "1{{unit}}=몇 개",
+    "defaultUnit": "단위",
+    "add": "추가",
+    "addHint": "왼쪽부터 <b>이름 · 어디서 세는지 · 세는 단위 · 한 단위가 얼마인지</b> 순입니다. 예를 들어 페트컵(기본)을 <b>봉 / 50 / 개</b>로 넣어두면, 직원은 <b>13</b>만 적고 화면에 650개로 나옵니다. 품목은 이 매장에만 만들어집니다.",
+    "slotTitle": "조사 회차",
+    "slotWork": "조사",
+    "slotEmptyHint": "추가하기 전까지는 하루 한 번(‘조사’)으로 기록되고, 조사 시각 알림도 나가지 않습니다.",
+    "unitsTitle": "세는 단위",
+    "unitsHint": "품목에서 고를 수 있는 단위 목록입니다. 여기 추가해도 품목은 바뀌지 않으니 품목마다 단위를 골라주세요. 한 단위가 몇 개인지는 품목에서 정합니다.",
+    "unitRemoveAria": "{{name}} 지우기",
+    "newUnit": "새 단위",
+    "retiredTitle": "뺀 품목",
+    "retiredHint": "지난 조사 기록에는 그대로 남아 있습니다.",
+    "restore": "되돌리기"
   }
 }
