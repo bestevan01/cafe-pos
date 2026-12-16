@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { HYGIENE_CATEGORIES, hygieneCategoryLabel } from '../../utils/hygieneCategories';
 import StatsLayout from '../../components/stats/StatsLayout';
 import StatCard from '../../components/stats/StatCard';
 import Button from '../../components/ui/Button';
@@ -13,9 +16,7 @@ import HygieneGuideEditor from '../../components/HygieneGuideEditor';
 // 컴포넌트 밖에 두는 이유: 안에 두면 매 렌더마다 새 함수가 되어 useCallback 의존성이 흔들린다.
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 
-// 서버(utils/hygieneCategories.js)의 HYGIENE_CATEGORIES와 같은 목록을 유지한다.
-// 자유 입력이면 '냉장·냉동'과 '냉장/냉동'처럼 같은 뜻이 갈려 보고서에서 묶이지 않는다.
-const CATEGORIES = ['개인위생', '조리·기구', '냉장·냉동', '매장·홀', '폐기물', '기타'];
+const CATEGORIES = HYGIENE_CATEGORIES;
 
 /**
  * 위생 점검 설정 화면 (관리자 전용) — 체크리스트 항목, 점검 회차, 점검 안내 문구.
@@ -30,6 +31,7 @@ const CATEGORIES = ['개인위생', '조리·기구', '냉장·냉동', '매장�
  * @param {() => void} props.onBack
  */
 function HygieneItems({ onBack }) {
+    const { t } = useTranslation('hygiene');
     const [items, setItems] = useState(/** @type {any[]} */ ([]));
     const [loading, setLoading] = useState(true);
     const [draft, setDraft] = useState({ label: '', category: CATEGORIES[0] });
@@ -62,7 +64,7 @@ function HygieneItems({ onBack }) {
             const res = await axios.get('/api/admin/hygiene/items', authCfg());
             setItems(res.data);
         } catch {
-            notify('항목을 불러오지 못했습니다.', { icon: '⚠️' });
+            notify(i18n.t('hygiene:items.loadFailed'), { icon: '⚠️' });
         } finally {
             setLoading(false);
         }
@@ -85,7 +87,7 @@ function HygieneItems({ onBack }) {
         try {
             await axios.put('/api/admin/hygiene/items/order', { ids: next.map((i) => i.id) }, authCfg());
         } catch {
-            notify('순서 저장에 실패했습니다.', { icon: '⚠️' });
+            notify(t('items.orderFailed'), { icon: '⚠️' });
             load();
         }
     };
@@ -105,41 +107,42 @@ function HygieneItems({ onBack }) {
     const saveField = async (item, field) => {
         const value = String(item[field] ?? '').trim();
         if (!value && field === 'label') {
-            notify('점검 문구는 비울 수 없습니다.', { icon: '⚠️' });
+            notify(t('items.labelEmpty'), { icon: '⚠️' });
             return load();
         }
         try {
             await axios.patch(`/api/admin/hygiene/items/${item.id}`, { [field]: value }, authCfg());
         } catch {
-            notify('저장에 실패했습니다.', { icon: '⚠️' });
+            notify(t('items.saveFailed'), { icon: '⚠️' });
             load();
         }
     };
 
     const addItem = async () => {
         const label = draft.label.trim();
-        if (!label) return notify('점검 문구를 입력하세요.', { icon: '⚠️' });
+        if (!label) return notify(t('items.labelRequired'), { icon: '⚠️' });
         try {
             await axios.post('/api/admin/hygiene/items', { label, category: draft.category }, authCfg());
             setDraft({ label: '', category: draft.category }); // 분류는 남겨둔다 — 같은 묶음을 연달아 넣는 경우가 많다
             load();
         } catch {
-            notify('항목 추가에 실패했습니다.', { icon: '⚠️' });
+            notify(t('items.addFailed'), { icon: '⚠️' });
         }
     };
 
     /** @param {any} item */
     const retire = async (item) => {
-        const ok = await confirm(
-            `"${item.label}"을(를) 체크리스트에서 뺍니다.\n지난 기록은 그대로 남고, 나중에 다시 되살릴 수 있습니다.`,
-            { title: '항목 빼기', confirmText: '빼기', danger: true },
-        );
+        const ok = await confirm(t('items.retireConfirm', { label: item.label }), {
+            title: t('items.retireTitle'),
+            confirmText: t('items.retire'),
+            danger: true,
+        });
         if (!ok) return;
         try {
             await axios.delete(`/api/admin/hygiene/items/${item.id}`, authCfg());
             load();
         } catch {
-            notify('항목을 빼지 못했습니다.', { icon: '⚠️' });
+            notify(t('items.retireFailed'), { icon: '⚠️' });
         }
     };
 
@@ -149,12 +152,12 @@ function HygieneItems({ onBack }) {
             await axios.patch(`/api/admin/hygiene/items/${item.id}`, { is_active: true }, authCfg());
             load();
         } catch {
-            notify('되살리지 못했습니다.', { icon: '⚠️' });
+            notify(t('items.restoreFailed'), { icon: '⚠️' });
         }
     };
 
     return (
-        <StatsLayout title="⚙️ 점검 설정" onBack={onBack} actions={<AdminUserMenu />}>
+        <StatsLayout title={t('items.title')} onBack={onBack} actions={<AdminUserMenu />}>
             <style>{`
                 .hyg-row { display: grid; grid-template-columns: 26px 108px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color, #eee); background: var(--card-bg, #fff); }
                 /* 잡은 행은 공중에 뜬 것처럼 보여야 어디로 가고 있는지 눈으로 쫓을 수 있다.
@@ -190,13 +193,19 @@ function HygieneItems({ onBack }) {
                 }
             `}</style>
 
-            <StatCard title="체크리스트" icon="📋" wide loading={loading} subtitle={`${active.length}개 항목`}>
+            <StatCard
+                title={t('items.checklist')}
+                icon="📋"
+                wide
+                loading={loading}
+                subtitle={t('items.activeCount', { count: active.length })}
+            >
                 {active.length === 0 ? (
                     <div className="hyg-empty">
                         <p>
-                            아직 점검 항목이 없습니다.
+                            {t('items.empty1')}
                             <br />
-                            아래에서 분류를 고르고 점검 문구를 적어 추가하세요.
+                            {t('items.empty2')}
                         </p>
                     </div>
                 ) : (
@@ -211,7 +220,7 @@ function HygieneItems({ onBack }) {
                                 <div
                                     className="hyg-grip"
                                     onPointerDown={(e) => dragStart(e, idx, item.id)}
-                                    aria-label="끌어서 순서 변경"
+                                    aria-label={t('items.dragAria')}
                                 >
                                     ⠿
                                 </div>
@@ -222,11 +231,11 @@ function HygieneItems({ onBack }) {
                                         editField(item.id, 'category', e.target.value);
                                         saveField({ ...item, category: e.target.value }, 'category');
                                     }}
-                                    aria-label="분류"
+                                    aria-label={t('items.categoryAria')}
                                 >
                                     {CATEGORIES.map((c) => (
                                         <option key={c} value={c}>
-                                            {c}
+                                            {hygieneCategoryLabel(c)}
                                         </option>
                                     ))}
                                 </select>
@@ -235,11 +244,11 @@ function HygieneItems({ onBack }) {
                                     value={item.label}
                                     onChange={(e) => editField(item.id, 'label', e.target.value)}
                                     onBlur={() => saveField(item, 'label')}
-                                    aria-label="점검 문구"
+                                    aria-label={t('items.labelAria')}
                                 />
                                 <div className="hyg-actions">
                                     <Button variant="danger" size="sm" onClick={() => retire(item)}>
-                                        빼기
+                                        {t('items.retire')}
                                     </Button>
                                 </div>
                             </div>
@@ -252,56 +261,59 @@ function HygieneItems({ onBack }) {
                         className="hyg-input"
                         value={draft.category}
                         onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                        aria-label="분류"
+                        aria-label={t('items.categoryAria')}
                     >
                         {CATEGORIES.map((c) => (
                             <option key={c} value={c}>
-                                {c}
+                                {hygieneCategoryLabel(c)}
                             </option>
                         ))}
                     </select>
                     <input
                         className="hyg-input"
-                        placeholder="점검 문구 (예: 냉장고 온도 5℃ 이하 확인)"
+                        placeholder={t('items.labelPlaceholder')}
                         value={draft.label}
                         onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                         onKeyDown={(e) => e.key === 'Enter' && addItem()}
                     />
-                    <Button onClick={addItem}>추가</Button>
+                    <Button onClick={addItem}>{t('items.add')}</Button>
                 </div>
 
                 {active.length > 0 && (
                     <p className="hyg-hint">
-                        문구를 고치면 칸을 벗어날 때 자동 저장됩니다.{' '}
-                        <strong>이미 제출된 기록은 바뀌지 않습니다</strong>— 점검 당시 문구가 기록에 그대로 남습니다.
+                        {t('items.autoSave')} <strong>{t('items.autoSaveStrong')}</strong>
+                        {t('items.autoSaveTail')}
                     </p>
                 )}
             </StatCard>
 
             <SlotSchedule
                 endpoint="/api/admin/hygiene/slots"
-                title="점검 회차"
-                work="점검"
-                emptyHint="추가하기 전까지는 오전 · 오후(12시 기준) 두 번으로 기록되고, 점검 시각 알림도 나가지 않습니다."
+                title={t('items.slotTitle')}
+                work={t('items.slotWork')}
+                emptyHint={t('items.slotEmptyHint')}
             />
 
             <HygieneGuideEditor />
 
             {retired.length > 0 && (
-                <StatCard title="뺀 항목" icon="🗄️" wide subtitle={`${retired.length}개`}>
+                <StatCard
+                    title={t('items.retiredTitle')}
+                    icon="🗄️"
+                    wide
+                    subtitle={t('items.activeCount', { count: retired.length })}
+                >
                     {retired.map((item) => (
                         <div className="hyg-retired" key={item.id}>
                             <span>
-                                {item.category} · {item.label}
+                                {hygieneCategoryLabel(item.category)} · {item.label}
                             </span>
                             <Button variant="secondary" size="sm" onClick={() => restore(item)}>
-                                되살리기
+                                {t('items.restore')}
                             </Button>
                         </div>
                     ))}
-                    <p className="hyg-hint">
-                        뺀 항목은 오늘 이후 체크리스트에만 나오지 않습니다. 지난 기록에는 그대로 남아 있습니다.
-                    </p>
+                    <p className="hyg-hint">{t('items.retiredHint')}</p>
                 </StatCard>
             )}
         </StatsLayout>

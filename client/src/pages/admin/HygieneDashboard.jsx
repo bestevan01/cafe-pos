@@ -10,6 +10,7 @@ import { useNotification } from '../../hooks/useNotification';
 import { useAdminView } from '../../hooks/useAdminView';
 import { getStoreInfo } from '../../utils/storeInfo';
 import HygienePhoto from '../../components/HygienePhoto';
+import { hygieneCategoryLabel } from '../../utils/hygieneCategories';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 
@@ -502,7 +503,9 @@ function HygieneDashboard({ onBack }) {
                                                 ),
                                             ].map((cat) => (
                                                 <div className="hyg-group" key={String(cat)}>
-                                                    <p className="hyg-group-name">{String(cat)}</p>
+                                                    <p className="hyg-group-name">
+                                                        {hygieneCategoryLabel(String(cat))}
+                                                    </p>
                                                     {detail.results
                                                         .filter((/** @type {any} */ r) => r.item_category === cat)
                                                         .map((/** @type {any} */ r) => (

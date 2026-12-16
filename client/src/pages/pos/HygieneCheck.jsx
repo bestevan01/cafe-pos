@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
+import { hygieneCategoryLabel } from '../../utils/hygieneCategories';
 import { apiErrorMessage } from '../../i18n/apiError';
 import Button from '../../components/ui/Button';
 import { useNotification } from '../../hooks/useNotification';
@@ -305,7 +306,7 @@ function HygieneCheck({ onClose }) {
                 <div className="hc-body">
                     {categories.map((cat) => (
                         <div className="hc-group" key={cat}>
-                            <p className="hc-group-name">{cat}</p>
+                            <p className="hc-group-name">{hygieneCategoryLabel(cat)}</p>
                             {items
                                 .filter((i) => i.category === cat)
                                 .map((item) => {
