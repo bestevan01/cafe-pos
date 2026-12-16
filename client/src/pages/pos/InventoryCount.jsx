@@ -37,9 +37,11 @@ const GROUPS = [
     },
 ];
 
-/** 숫자만 남긴다. 소수점 한 개까지 허용(0.5봉지처럼). */
+/** 숫자만 남긴다. 소수점 한 개까지 허용(0.5봉지처럼). 쉼표 소수(베트남어 '2,3')도 점으로 바꿔 받는다. */
 const clean = (/** @type {string} */ v) => {
-    const s = String(v).replace(/[^0-9.]/g, '');
+    const s = String(v)
+        .replace(/,/g, '.')
+        .replace(/[^0-9.]/g, '');
     const [head, ...rest] = s.split('.');
     return rest.length > 0 ? `${head}.${rest.join('').slice(0, 2)}` : head;
 };

@@ -52,7 +52,7 @@
   "cost_analysis_failed": "Phân tích giá vốn thất bại.",
   "events_load_failed": "Tra cứu sự kiện thất bại.",
   "event_input_invalid": "Vui lòng nhập đúng tên sự kiện và loại (miễn phí/giảm giá).",
-  "event_add_failed": "Đăng ký sự kiện thất bại.",
+  "event_add_failed": "Tạo sự kiện thất bại.",
   "event_status_failed": "Đổi trạng thái sự kiện thất bại.",
   "event_delete_failed": "Xóa sự kiện thất bại.",
   "hygiene_items_load_failed": "Không tải được các mục kiểm tra vệ sinh.",

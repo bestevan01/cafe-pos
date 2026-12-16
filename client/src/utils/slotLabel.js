@@ -6,6 +6,9 @@
 
 import i18n from '../i18n';
 
+/** @param {string} s */
+const capitalize = (s) => s.charAt(0).toLocaleUpperCase(i18n.language) + s.slice(1);
+
 /**
  * @param {string|null|undefined} label  저장된 회차 이름
  * @param {string|null|undefined} slotKey  회차 키. 'HHMM'(예: '1500') 또는 fallback 키('am', 'pm', '0000')
@@ -29,8 +32,9 @@ export function localizeSlotLabel(label, slotKey) {
         }
         return label;
     }
-    if (key === 'am' && label === '오전') return i18n.t('schedule:slotName.am');
-    if (key === 'pm' && label === '오후') return i18n.t('schedule:slotName.pm');
+    // 단독 표시라 문장 첫머리처럼 대문자로 시작한다(베트남어는 문장 속에서 쓰도록 소문자로 저장돼 있다).
+    if (key === 'am' && label === '오전') return capitalize(i18n.t('schedule:slotName.am'));
+    if (key === 'pm' && label === '오후') return capitalize(i18n.t('schedule:slotName.pm'));
     if (key === '0000' && label === '조사') return i18n.t('schedule:slotName.fallbackCount');
     return label;
 }

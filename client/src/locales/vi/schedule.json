@@ -1,7 +1,7 @@
 {
   "alert": {
     "title": "Thông báo",
-    "thisStore": "Cửa hàng này",
+    "thisStore": "cửa hàng này",
     "loadFailed": "Không tải được cài đặt thông báo.",
     "addFailed": "Không thêm được giờ.",
     "changeFailed": "Không đổi được cài đặt.",
@@ -50,10 +50,10 @@
     "everyDay": "Hằng ngày"
   },
   "slotName": {
-    "am": "Sáng",
-    "pm": "Chiều",
-    "withHour": "{{half}} {{hour}} giờ",
-    "withMinute": "{{half}} {{hour}}:{{minute}}",
+    "am": "sáng",
+    "pm": "chiều",
+    "withHour": "{{hour}} giờ {{half}}",
+    "withMinute": "{{hour}}:{{minute}} {{half}}",
     "fallbackCount": "Kiểm kê"
   }
 }

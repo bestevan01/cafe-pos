@@ -129,7 +129,7 @@
     "retireConfirm": "Bạn có muốn loại \"{{name}}\" khỏi danh sách kiểm kê không?",
     "title": "📋 Quản lý mặt hàng kho",
     "addCard": "Thêm mặt hàng",
-    "namePlaceholder": "Tên mặt hàng (VD: Kẹp cốc (bệnh))",
+    "namePlaceholder": "Tên mặt hàng (VD: Kẹp cốc (nhỏ))",
     "containerSelectAria": "Tên hộp",
     "perWeightPlaceholder": "g mỗi {{container}}",
     "perPackPlaceholder": "1 {{unit}} = bao nhiêu cái",
@@ -145,6 +145,6 @@
     "newUnit": "Đơn vị mới",
     "retiredTitle": "Mặt hàng đã loại bỏ",
     "retiredHint": "Các hồ sơ kiểm kê trước đây vẫn được giữ nguyên.",
-    "restore": "Hoàn tác"
+    "restore": "Khôi phục"
   }
 }

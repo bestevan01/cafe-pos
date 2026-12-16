@@ -8,7 +8,7 @@
     "staffSectionHint": "Bật/tắt tại đây sẽ áp dụng cho toàn bộ nhân viên của cửa hàng này",
     "inventoryLow": {
       "title": "Thông báo cần đặt hàng tồn kho",
-      "hint": "Ngay khi nhân viên gửi kết quả kiểm kê, nếu có mặt hàng vượt ngưỡng \"đặt hàng khi còn ≤ ○ gói\" thì sẽ thông báo ngay. Nếu đặt các giờ bên dưới, hệ thống sẽ kiểm tra thêm một lần vào giờ đó và thông báo. Không có mặt hàng thiếu thì không báo, và cùng một nội dung sẽ không báo lại."
+      "hint": "Ngay khi nhân viên gửi kết quả kiểm kê, nếu có mặt hàng chạm hoặc xuống dưới ngưỡng \"đặt hàng khi còn ≤ ○ gói\" thì sẽ thông báo ngay. Nếu đặt các giờ bên dưới, hệ thống sẽ kiểm tra thêm một lần vào giờ đó và thông báo. Không có mặt hàng thiếu thì không báo, và cùng một nội dung sẽ không báo lại."
     },
     "hygiene": {
       "title": "Thông báo giờ kiểm tra vệ sinh",
@@ -37,7 +37,7 @@
       "firefox": "Firefox",
       "chrome": "Chrome",
       "safari": "Safari",
-      "other": "trình duyệt"
+      "other": "Trình duyệt"
     },
     "denied": {
       "ios": [
@@ -130,7 +130,7 @@
     "androidTips": "Nếu thông báo trên Galaxy/Android đến chậm",
     "androidSteps": [
       "Tắt Cài đặt → Pin → Chế độ tiết kiệm pin",
-      "Trong Cài đặt → Pin → Giới hạn sử dụng nền → \"Ứng dụng không dùng\", hãy loại trình duyệt ra",
+      "Trong Cài đặt → Pin → Giới hạn sử dụng nền → \"Ứng dụng ngủ sâu\", hãy loại trình duyệt ra",
       "Đừng vuốt đóng trình duyệt khỏi danh sách ứng dụng gần đây (đóng sẽ làm mất thông báo)"
     ],
     "notRegistered": "Quyền thông báo đã được cho phép nhưng thiết bị này chưa được đăng ký. Hãy nhấn \"Bật thông báo\"."
@@ -138,7 +138,7 @@
   "alertTypes": {
     "inventory_low": {
       "label": "Cần đặt hàng tồn kho",
-      "description": "Thông báo khi có mặt hàng vượt ngưỡng đặt hàng. Nhấn vào sẽ mở màn hình tình trạng kho."
+      "description": "Thông báo khi có mặt hàng chạm hoặc xuống dưới ngưỡng đặt hàng. Nhấn vào sẽ mở màn hình tình trạng kho."
     },
     "inventory_count_reminder": {
       "label": "Nhắc giờ kiểm kê kho",

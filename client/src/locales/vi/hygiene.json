@@ -128,7 +128,7 @@
   },
   "report": {
     "title": "Báo cáo hồ sơ kiểm tra vệ sinh",
-    "period": "Kỳ kiểm tra {{from}} ~ {{to}} · Ngày in {{printed}}",
+    "period": "Kỳ kiểm tra {{from}} – {{to}} · Ngày in {{printed}}",
     "checkedDays": "Đã kiểm tra <b>{{days}}</b> ngày ({{count}} lượt)",
     "fails": "Chưa đạt <b>{{count}}</b> mục ({{days}} ngày)",
     "allDone": "Hoàn tất mọi lượt <b>{{done}}</b> / {{days}} ngày",
