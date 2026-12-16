@@ -30,6 +30,7 @@ import { useNotification } from './hooks/useNotification';
 import { suppressAutoPasskeyOnce } from './utils/loginMemory';
 import LanguageSubmenu from './components/LanguageSubmenu';
 import i18n, { applyLanguage } from './i18n';
+import { setMenuTranslations, clearMenuTranslations, useMenuTranslationsVersion } from './i18n/menuNames';
 import { DEFAULT_LANGUAGE, detectDeviceLanguage } from './i18n/languages';
 
 // 토큰은 멀쩡한데 소켓 핸드셰이크만 계속 거부당할 때 재연결을 몇 번까지 시도할지.
@@ -84,6 +85,30 @@ function App() {
 
     // 표시 언어: 로그인 전(로그인·회원가입 화면)에는 기기 언어를 감지해 쓰고(저장하지 않는다),
     // 로그인한 뒤에는 계정에 저장된 언어를 쓴다. 로그아웃하면 다시 기기 언어로 돌아간다.
+    // 메뉴 이름 번역이 채워지거나 바뀌면 화면 전체를 다시 그려 새 이름으로 바꾼다.
+    useMenuTranslationsVersion();
+    useEffect(() => {
+        if (!auth.isLoggedIn) {
+            clearMenuTranslations();
+            return undefined;
+        }
+        const load = async () => {
+            try {
+                const res = await axios.get('/api/menu', {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+                });
+                setMenuTranslations(res.data);
+            } catch {
+                // 번역은 덤이다. 못 불러오면 한국어 이름으로 보인다.
+            }
+        };
+        void load();
+        socket.on('menu_updated', load);
+        return () => {
+            socket.off('menu_updated', load);
+        };
+    }, [auth.isLoggedIn]);
+
     const accountLanguage = auth.isLoggedIn ? (auth.user?.language ?? DEFAULT_LANGUAGE) : null;
     useEffect(() => {
         void applyLanguage(accountLanguage ?? detectDeviceLanguage());

@@ -139,7 +139,10 @@
     "soldout": "🚫 품절",
     "onSale": "🟢 판매중",
     "soldoutNow": "🚫 품절중",
-    "edit": "수정"
+    "edit": "수정",
+    "nameEnPlaceholder": "영어 이름 (선택 · 비우면 한국어로 표시)",
+    "nameViPlaceholder": "베트남어 이름 (선택 · 비우면 한국어로 표시)",
+    "chipsTitle": "번역이 있는 언어는 색이 켜집니다. 비어 있는 언어에서는 한국어 이름이 나옵니다."
   },
   "events": {
     "loadFailed": "이벤트 화면 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",

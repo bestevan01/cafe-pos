@@ -9,6 +9,7 @@
 // ⚠️ 형식을 바꾸려면 서버의 정규식과 기존 데이터 이전을 함께 해야 한다.
 
 import i18n from '../i18n';
+import { displayMenuName } from '../i18n/menuNames';
 
 /** 저장 형식의 접미사. 서버와 같은 모양이어야 한다. */
 const SHOT_SUFFIX = /^(.*) \(샷추가 (\d+)개\)$/;
@@ -47,5 +48,6 @@ export function hasShots(name) {
  */
 export function displayOrderItemName(name) {
     const { baseName, shots } = parseOrderItemName(name);
-    return shots > 0 ? `${baseName} (${i18n.t('pos:order.shotSuffix', { count: shots })})` : baseName;
+    const shown = displayMenuName(baseName);
+    return shots > 0 ? `${shown} (${i18n.t('pos:order.shotSuffix', { count: shots })})` : shown;
 }

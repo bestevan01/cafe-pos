@@ -5,6 +5,14 @@ const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
 const { fail } = require('../utils/apiError');
+
+/** 번역 이름 정리. 비었으면 null(한국어 이름으로 대체), 너무 길면 자른다. @param {any} v */
+const cleanTranslation = (v) => {
+    const s = String(v ?? '')
+        .trim()
+        .slice(0, 100);
+    return s === '' ? null : s;
+};
 router.get('', authenticateToken, async (req, res) => {
     try {
         // 관리자가 메뉴 관리에서 정한 순서. 캐셔 화면도 이 목록을 그대로 그리므로
@@ -22,7 +30,7 @@ router.get('', authenticateToken, async (req, res) => {
 });
 
 router.post('', authenticateToken, requireAdmin, async (req, res) => {
-    const { name, price, type } = req.body;
+    const { name, price, type, name_en, name_vi } = req.body;
     if (!name || !Number.isFinite(Number(price)) || Number(price) < 0) {
         return fail(res, 400, 'menu_input_invalid', '메뉴 이름과 가격(0 이상)을 올바르게 입력해주세요.');
     }
@@ -30,12 +38,10 @@ router.post('', authenticateToken, requireAdmin, async (req, res) => {
         // 새 메뉴는 항상 맨 뒤로. DEFAULT 0을 그대로 두면 순서를 정해 둔 매장에서
         // 새 메뉴가 매번 맨 위로 튀어 오른다.
         const [[{ next }]] = await pool.query('SELECT IFNULL(MAX(sort_order), 0) + 1 AS next FROM menu');
-        await pool.query('INSERT INTO menu (name, price, type, sort_order) VALUES (?, ?, ?, ?)', [
-            name,
-            price,
-            type,
-            next,
-        ]);
+        await pool.query(
+            'INSERT INTO menu (name, price, type, sort_order, name_en, name_vi) VALUES (?, ?, ?, ?, ?, ?)',
+            [name, price, type, next, cleanTranslation(name_en), cleanTranslation(name_vi)],
+        );
         // 캐셔 화면이 새로고침 없이 바로 받아보도록 알린다(이벤트 변경과 같은 방식).
         req.app.get('io').emit('menu_updated');
         res.json({ success: true });
@@ -49,13 +55,22 @@ router.post('', authenticateToken, requireAdmin, async (req, res) => {
 
 router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
     const { id } = req.params;
-    const { name, price, type, is_soldout } = req.body;
+    const { name, price, type, is_soldout, name_en, name_vi } = req.body;
     let fields = [],
         values = [];
 
     if (name) {
         fields.push('name = ?');
         values.push(name);
+    }
+    // 번역은 undefined면 건드리지 않고, 빈 값이면 지운다(NULL).
+    if (name_en !== undefined) {
+        fields.push('name_en = ?');
+        values.push(cleanTranslation(name_en));
+    }
+    if (name_vi !== undefined) {
+        fields.push('name_vi = ?');
+        values.push(cleanTranslation(name_vi));
     }
     if (price !== undefined) {
         if (!Number.isFinite(Number(price)) || Number(price) < 0) {

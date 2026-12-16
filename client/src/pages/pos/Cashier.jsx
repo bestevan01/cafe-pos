@@ -5,6 +5,7 @@ import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { apiErrorMessage } from '../../i18n/apiError';
+import { displayMenuName } from '../../i18n/menuNames';
 import { formatWon } from '../../i18n/format';
 import { buildOrderItemName, displayOrderItemName, hasShots } from '../../utils/orderItemName';
 import { socket, onResync } from '../../utils/socket';
@@ -146,17 +147,17 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             setCart(nextCart);
         }
         if (removed.length > 0) {
-            notify(t('cashier.removed', { names: removed.join(', ') }), { icon: '⚠️' });
+            notify(t('cashier.removed', { names: removed.map(displayMenuName).join(', ') }), { icon: '⚠️' });
         }
         if (moved.length > 0) {
             notify(
-                t('cashier.moved', { names: moved.join(', ') }) +
+                t('cashier.moved', { names: moved.map(displayMenuName).join(', ') }) +
                     (droppedShots > 0 ? t('cashier.movedDroppedShots', { count: droppedShots }) : ''),
                 { icon: '☕' },
             );
         }
         if (repriced.length > 0) {
-            notify(t('cashier.repriced', { names: repriced.join(', ') }), { icon: '💰' });
+            notify(t('cashier.repriced', { names: repriced.map(displayMenuName).join(', ') }), { icon: '💰' });
         }
     };
 
@@ -262,9 +263,8 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             void fetchActiveEvents();
         });
         // 관리자가 메뉴를 고치면(추가·수정·삭제·품절·순서) 새로고침 없이 바로 반영한다.
-        socket.on('menu_updated', () => {
-            void fetchMenu();
-        });
+        const onMenuUpdated = () => void fetchMenu();
+        socket.on('menu_updated', onMenuUpdated);
 
         return () => {
             window.removeEventListener('resize', handleResize);
@@ -273,7 +273,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
             socket.off('order_updated');
             socket.off('order_deleted');
             socket.off('events_updated');
-            socket.off('menu_updated');
+            socket.off('menu_updated', onMenuUpdated); // App의 메뉴 번역 리스너까지 지우지 않도록 핸들러를 지정한다
         };
     }, [fetchOrders, fetchMenu, fetchActiveEvents]);
 
@@ -653,7 +653,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                 >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                         <div className="menu-name">
-                            {menu.name}
+                            {displayMenuName(menu.name)}
                             {isSoldOut && (
                                 <span style={{ color: 'var(--danger)', marginLeft: '5px' }}>
                                     {t('cashier.soldOut')}
@@ -977,7 +977,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
 
                 {keypad && (
                     <QuantityKeypad
-                        menuName={keypad.menu.name}
+                        menuName={displayMenuName(keypad.menu.name)}
                         hint={
                             keypad.slotIndex === null
                                 ? undefined

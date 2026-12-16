@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Trans, useTranslation } from 'react-i18next';
+import { displayMenuName } from '../../i18n/menuNames';
 import i18n from '../../i18n';
 import { formatNumber, formatWon } from '../../i18n/format';
 import { socket, onResync } from '../../utils/socket';
@@ -280,7 +281,7 @@ function CostAnalysis({ onBack }) {
                 },
                 auth,
             );
-            notify(t('cost.recipeSaved', { name: selectedMenu.name }), { icon: '✅' });
+            notify(t('cost.recipeSaved', { name: displayMenuName(selectedMenu.name) }), { icon: '✅' });
             await fetchAll();
         } catch (/** @type {any} */ err) {
             console.error(err);
@@ -521,7 +522,7 @@ function CostAnalysis({ onBack }) {
                                 className={`menu-pill ${selectedMenuId === m.menu_id ? 'active' : ''}`}
                                 onClick={() => selectMenu(m)}
                             >
-                                {m.name}
+                                {displayMenuName(m.name)}
                             </button>
                         ))}
                     </div>
@@ -670,7 +671,7 @@ function CostAnalysis({ onBack }) {
                     <div className="item">
                         <span className="k">{t('cost.topProfit')}</span>
                         <span className="v">
-                            {profitRanking[0].name} · {wonText(profitRanking[0].profit)}
+                            {displayMenuName(profitRanking[0].name)} · {wonText(profitRanking[0].profit)}
                         </span>
                     </div>
                 )}
@@ -691,7 +692,7 @@ function CostAnalysis({ onBack }) {
                         {analysis.map((r) => (
                             <tr key={r.menu_id}>
                                 <td className="l">
-                                    {r.name}
+                                    {displayMenuName(r.name)}
                                     {r.manual && <span className="badge manual">{t('cost.manualBadge')}</span>}
                                     {!r.manual && !r.hasRecipe && (
                                         <span className="badge norecipe">{t('cost.noRecipeBadge')}</span>
@@ -709,7 +710,7 @@ function CostAnalysis({ onBack }) {
 
             <BarList
                 data={profitRanking}
-                label={(r) => r.name}
+                label={(r) => displayMenuName(r.name)}
                 value={(r) => r.profit}
                 sublabel={(r) =>
                     t('cost.profitMargin', { profit: wonText(r.profit), percent: (r.margin * 100).toFixed(0) })

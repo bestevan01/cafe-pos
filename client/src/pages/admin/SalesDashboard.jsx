@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
+import { displayOrderItemName } from '../../utils/orderItemName';
 import { formatWon, formatDate } from '../../i18n/format';
 import { socket, onResync } from '../../utils/socket';
 import { debounce } from '../../utils/debounce';
@@ -234,7 +235,7 @@ function SalesDashboard({ onBack }) {
             [t('sales.excel.date')]: formatDate(item.created_at, { dateStyle: 'short', timeStyle: 'medium' }),
             [t('sales.excel.orderNo')]: item.display_id,
             [t('sales.excel.dailyNo')]: item.daily_number,
-            [t('sales.excel.menu')]: item.menu_name,
+            [t('sales.excel.menu')]: displayOrderItemName(item.menu_name),
             [t('sales.excel.qty')]: item.quantity,
             [t('sales.excel.amount')]: item.total_price,
             [t('sales.excel.method')]: t(`sales.excelMethod.${payKey(item.payment_method)}`),
@@ -610,7 +611,7 @@ function SalesDashboard({ onBack }) {
                                         >
                                             {item.display_id}
                                         </td>
-                                        <td style={{ fontWeight: 'bold' }}>{item.menu_name}</td>
+                                        <td style={{ fontWeight: 'bold' }}>{displayOrderItemName(item.menu_name)}</td>
                                         <td>{item.quantity}</td>
                                         <td className="text-red" style={{ fontWeight: 'bold' }}>
                                             {formatWon(item.total_price)}
@@ -666,7 +667,7 @@ function SalesDashboard({ onBack }) {
                                 </div>
                                 <div className="mc-body">
                                     <div className="mc-menu">
-                                        {item.menu_name}{' '}
+                                        {displayOrderItemName(item.menu_name)}{' '}
                                         <span
                                             style={{
                                                 fontSize: '0.9rem',

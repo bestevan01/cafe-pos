@@ -197,6 +197,17 @@ async function ensureSchema() {
         }
     }
 
+    // menu.name_en / name_vi 컬럼 보장 (메뉴 이름 번역, 이미 있으면 무시). 배경은 migrations/026_menu_translations.sql 참고.
+    for (const col of ['name_en', 'name_vi']) {
+        try {
+            await pool.query(`ALTER TABLE menu ADD COLUMN ${col} VARCHAR(100) NULL`);
+        } catch (/** @type {any} */ err) {
+            if (err.code !== 'ER_DUP_FIELDNAME') {
+                console.error(`⚠️ [DB] menu.${col} 컬럼 추가 실패 (수동 마이그레이션 필요):`, err.message);
+            }
+        }
+    }
+
     // 단기·1회용 토큰 저장소 (WebAuthn 챌린지 등). 메모리 대신 DB로 재시작/스케일아웃 대비.
     try {
         await pool.query(`

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
+import { displayMenuName } from '../../i18n/menuNames';
 import i18n from '../../i18n';
 import { formatWon } from '../../i18n/format';
 import AdminUserMenu from '../../components/AdminUserMenu';
@@ -160,8 +161,12 @@ function EventDashboard({ onBack }) {
         try {
             const parsed = JSON.parse(target_menus);
             if (parsed.length > 2)
-                return t('events.moreMenus', { first: parsed[0], second: parsed[1], count: parsed.length - 2 });
-            return parsed.join(', ');
+                return t('events.moreMenus', {
+                    first: displayMenuName(parsed[0]),
+                    second: displayMenuName(parsed[1]),
+                    count: parsed.length - 2,
+                });
+            return parsed.map(displayMenuName).join(', ');
         } catch {
             return target_menus;
         }
@@ -302,7 +307,7 @@ function EventDashboard({ onBack }) {
                                     onClick={() => handleMenuSelect(menu.name)}
                                 >
                                     {selectedMenus.includes(menu.name) ? '✓ ' : '+ '}
-                                    {menu.name}
+                                    {displayMenuName(menu.name)}
                                 </div>
                             ))}
                         </div>

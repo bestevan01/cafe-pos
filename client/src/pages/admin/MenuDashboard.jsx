@@ -7,8 +7,25 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import { useNotification } from '../../hooks/useNotification';
 import { useDragSort } from '../../hooks/useDragSort';
+import { displayMenuName } from '../../i18n/menuNames';
 import i18n from '../../i18n';
 import { MENU_CATEGORIES, categoryLabel } from '../../utils/menuCategories';
+
+const EMPTY_FORM = { name: '', price: '', type: 'coffee', name_en: '', name_vi: '' };
+
+/**
+ * 번역이 채워졌는지 보여 주는 작은 표식. 비어 있으면 그 언어에서는 한국어 이름이 나간다.
+ * @param {{menu: import('../../types').Menu}} props
+ */
+function TranslationChips({ menu }) {
+    const { t } = useTranslation('admin');
+    return (
+        <span className="tr-chips" title={t('menu.chipsTitle')}>
+            <span className={`tr-chip ${menu.name_en ? '' : 'empty'}`}>EN</span>
+            <span className={`tr-chip ${menu.name_vi ? '' : 'empty'}`}>VI</span>
+        </span>
+    );
+}
 
 /**
  * @param {object} props
@@ -22,7 +39,7 @@ function MenuDashboard({ onBack }) {
     // ---------------------------------------------------------
     const [menuList, setMenuList] = useState(/** @type {import('../../types').Menu[]} */ ([]));
     const [editingId, setEditingId] = useState(/** @type {string|null} */ (null));
-    const [formData, setFormData] = useState({ name: '', price: '', type: 'coffee' });
+    const [formData, setFormData] = useState(EMPTY_FORM);
     // 드래그 중에는 최신 목록을 클로저가 아니라 ref로 읽는다(포인터 이벤트가 렌더보다 자주 온다).
     const menuRef = useRef(menuList);
     useEffect(() => {
@@ -73,7 +90,7 @@ function MenuDashboard({ onBack }) {
         try {
             await axios.post('/api/menu', formData, getAuthHeader());
             notify(t('menu.added'), { icon: '✅' });
-            setFormData({ name: '', price: '', type: 'coffee' });
+            setFormData(EMPTY_FORM);
             await fetchMenu();
         } catch {
             notify(t('menu.addFailed'), { icon: '⚠️' });
@@ -103,7 +120,7 @@ function MenuDashboard({ onBack }) {
             await axios.patch(`/api/menu/${editingId}`, formData, getAuthHeader());
             notify(t('menu.updated'), { icon: '✅' });
             setEditingId(null);
-            setFormData({ name: '', price: '', type: 'coffee' });
+            setFormData(EMPTY_FORM);
             await fetchMenu();
         } catch {
             notify(t('menu.updateFailed'), { icon: '⚠️' });
@@ -149,7 +166,13 @@ function MenuDashboard({ onBack }) {
     /** @param {import('../../types').Menu} menu */
     const startEdit = (menu) => {
         setEditingId(menu.id);
-        setFormData({ name: menu.name, price: String(menu.price), type: menu.type });
+        setFormData({
+            name: menu.name,
+            price: String(menu.price),
+            type: menu.type,
+            name_en: menu.name_en ?? '',
+            name_vi: menu.name_vi ?? '',
+        });
         // 모바일 환경 UX: 수정 버튼 클릭 시 폼 위치로 스크롤 이동
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -223,6 +246,9 @@ function MenuDashboard({ onBack }) {
                 .menu-hint { margin: 0 0 10px; font-size: 0.85rem; color: var(--text-secondary, #888); }
 
                 /* 버튼 및 뱃지 스타일 */
+                .tr-chips { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+                .tr-chip { font-size: 0.7rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--success-bg); color: var(--success); }
+                .tr-chip.empty { background: var(--bg-color, #f0f0f0); color: var(--text-secondary, #999); text-decoration: line-through; }
                 .badge-type { background-color: var(--accent-bg); color: #1565c0; padding: 4px 10px; border-radius: var(--radius-md); font-size: 0.85rem; font-weight: bold; display: inline-block; }
                 .btn-sale { padding: 6px 12px; background-color: var(--success-bg); color: var(--success); border: 1px solid var(--success); border-radius: var(--radius-sm); cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: all 0.2s; }
                 .btn-soldout { padding: 6px 12px; background-color: var(--danger-bg); color: #c62828; border: 1px solid #c62828; border-radius: var(--radius-sm); cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: all 0.2s; }
@@ -316,6 +342,22 @@ function MenuDashboard({ onBack }) {
                             required
                         />
                         <input
+                            name="name_en"
+                            placeholder={t('menu.nameEnPlaceholder')}
+                            value={formData.name_en}
+                            onChange={handleInputChange}
+                            className="menu-input"
+                            maxLength={100}
+                        />
+                        <input
+                            name="name_vi"
+                            placeholder={t('menu.nameViPlaceholder')}
+                            value={formData.name_vi}
+                            onChange={handleInputChange}
+                            className="menu-input"
+                            maxLength={100}
+                        />
+                        <input
                             name="price"
                             type="number"
                             placeholder={t('menu.pricePlaceholder')}
@@ -343,7 +385,7 @@ function MenuDashboard({ onBack }) {
                                 style={{ marginTop: 8 }}
                                 onClick={() => {
                                     setEditingId(null);
-                                    setFormData({ name: '', price: '', type: 'coffee' });
+                                    setFormData(EMPTY_FORM);
                                 }}
                             >
                                 {t('menu.cancel')}
@@ -384,7 +426,8 @@ function MenuDashboard({ onBack }) {
                                             ⠿
                                         </td>
                                         <td>
-                                            <strong>{menu.name}</strong>
+                                            <strong>{displayMenuName(menu.name)}</strong>
+                                            <TranslationChips menu={menu} />
                                         </td>
                                         <td>{formatWon(menu.price)}</td>
                                         <td>
@@ -434,7 +477,8 @@ function MenuDashboard({ onBack }) {
                                             >
                                                 ⠿
                                             </span>
-                                            <div className="menu-card-title">{menu.name}</div>
+                                            <div className="menu-card-title">{displayMenuName(menu.name)}</div>
+                                            <TranslationChips menu={menu} />
                                         </div>
                                         <span className="badge-type">{categoryLabel(menu.type)}</span>
                                     </div>
