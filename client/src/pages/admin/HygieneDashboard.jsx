@@ -12,6 +12,7 @@ import { getStoreInfo } from '../../utils/storeInfo';
 import HygienePhoto from '../../components/HygienePhoto';
 import { Trans, useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
+import { localizeSlotLabel } from '../../utils/slotLabel';
 import { hygieneCategoryLabel } from '../../utils/hygieneCategories';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
@@ -38,7 +39,7 @@ const statusName = (/** @type {string} */ s) => i18n.t(`hygiene:dash.statusName.
  * @param {{slot: string, slot_label?: string|null}} c
  */
 const slotName = (c) =>
-    c.slot_label ||
+    localizeSlotLabel(c.slot_label, c.slot) ||
     (c.slot === 'pm' ? i18n.t('hygiene:dash.slotPm') : c.slot === 'am' ? i18n.t('hygiene:dash.slotAm') : c.slot);
 
 /** 'YYYY-MM-DD'의 ISO 요일(1=월 … 7=일). 서버가 회차 요일을 같은 숫자로 저장한다. */
@@ -86,7 +87,7 @@ const planFor = (plans, fallback, date) => {
 const dayLines = (plan, dayChecks) => {
     const lines = plan.map((sl) => ({
         key: sl.slot_key,
-        label: sl.label,
+        label: localizeSlotLabel(sl.label, sl.slot_key),
         check: dayChecks.find((c) => c.slot === sl.slot_key) ?? null,
     }));
     for (const c of dayChecks) {

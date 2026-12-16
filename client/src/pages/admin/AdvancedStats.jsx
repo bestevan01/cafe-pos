@@ -7,6 +7,7 @@ import { debounce } from '../../utils/debounce';
 import AdminUserMenu from '../../components/AdminUserMenu';
 import { useNotification } from '../../hooks/useNotification';
 import i18n from '../../i18n';
+import { displayOrderItemName } from '../../utils/orderItemName';
 import StatsLayout from '../../components/stats/StatsLayout';
 import StatCard from '../../components/stats/StatCard';
 import BarList from '../../components/stats/BarList';
@@ -153,7 +154,7 @@ function AdvancedStats({ onBack }) {
             >
                 <BarList
                     data={stats.itemStats}
-                    label={(i) => i.menu_name}
+                    label={(i) => displayOrderItemName(i.menu_name)}
                     value={(i) => i.total_sales}
                     sublabel={(i) =>
                         `${tc('units.cups', { n: formatNumber(i.total_qty) })} · ${formatWon(i.total_sales)}`

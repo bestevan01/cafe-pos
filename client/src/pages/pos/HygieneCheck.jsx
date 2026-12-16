@@ -9,6 +9,7 @@ import { useNotification } from '../../hooks/useNotification';
 import HygienePhoto from '../../components/HygienePhoto';
 import { uploadHygienePhoto, deleteHygienePhoto } from '../../utils/hygienePhotos';
 import { slotNames } from '../../utils/slotNames';
+import { localizeSlotLabel } from '../../utils/slotLabel';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 
@@ -188,7 +189,7 @@ function HygieneCheck({ onClose }) {
                 // 어느 회차로 기록됐는지는 서버가 알려준다. 화면을 경계 직전에 열어 경계를 넘겨
                 // 제출하면 화면이 들고 있던 회차와 실제로 기록된 회차가 다르다.
                 const res = await axios.post('/api/hygiene/checks', body, authCfg());
-                savedLabel = res.data?.slot_label ?? savedLabel;
+                savedLabel = localizeSlotLabel(res.data?.slot_label, slot) || savedLabel;
             }
             notify(existing ? t('check.updated') : t('check.submitted', { slot: savedLabel }), {
                 icon: '✅',

@@ -48,5 +48,12 @@
     "nameAria": "Round name",
     "add": "Add round",
     "everyDay": "Every day"
+  },
+  "slotName": {
+    "am": "AM",
+    "pm": "PM",
+    "withHour": "{{hour}} {{half}}",
+    "withMinute": "{{hour}}:{{minute}} {{half}}",
+    "fallbackCount": "Count"
   }
 }

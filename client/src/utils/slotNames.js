@@ -1,3 +1,5 @@
+import { localizeSlotLabel } from './slotLabel';
+
 /**
  * 회차 이름을 화면용으로 만든다. 이름이 겹치면 시각을 붙인다.
  *
@@ -11,10 +13,14 @@
 export function slotNames(list) {
     /** @type {Map<string, number>} */
     const count = new Map();
-    for (const s of list) count.set(s.label, (count.get(s.label) ?? 0) + 1);
+    const shown = (/** @type {{slot_key: string, label: string}} */ s) => localizeSlotLabel(s.label, s.slot_key);
+    for (const s of list) count.set(shown(s), (count.get(shown(s)) ?? 0) + 1);
     /** @type {Map<string, string>} */
     const byKey = new Map(
-        list.map((s) => [s.slot_key, (count.get(s.label) ?? 0) > 1 && s.run_at ? `${s.label}(${s.run_at})` : s.label]),
+        list.map((s) => [
+            s.slot_key,
+            (count.get(shown(s)) ?? 0) > 1 && s.run_at ? `${shown(s)}(${s.run_at})` : shown(s),
+        ]),
     );
     return (slotKey) => byKey.get(slotKey) ?? slotKey;
 }

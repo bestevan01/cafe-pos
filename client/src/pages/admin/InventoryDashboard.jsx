@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
+import { localizeSlotLabel } from '../../utils/slotLabel';
 import { formatNumber } from '../../i18n/format';
 import StatsLayout from '../../components/stats/StatsLayout';
 import StatCard from '../../components/stats/StatCard';
@@ -168,7 +169,7 @@ function InventoryDashboard({ onBack }) {
                     latest?.count
                         ? t('dash.basis', {
                               date: latest.count.count_date,
-                              slot: latest.count.slot_label ?? latest.count.slot,
+                              slot: localizeSlotLabel(latest.count.slot_label, latest.count.slot) || latest.count.slot,
                           })
                         : null
                 }
@@ -257,7 +258,7 @@ function InventoryDashboard({ onBack }) {
                             <span className="inv-hist-date">
                                 {c.count_date} ({weekdayOf(c.count_date)})
                             </span>
-                            <span className="inv-hist-slot">{c.slot_label ?? c.slot}</span>
+                            <span className="inv-hist-slot">{localizeSlotLabel(c.slot_label, c.slot) || c.slot}</span>
                             <span className="inv-hist-who">
                                 {c.counted_by_name} · {hhmm(c.counted_at)}
                             </span>

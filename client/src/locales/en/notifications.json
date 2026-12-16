@@ -105,16 +105,11 @@
       },
       "insecure": {
         "title": "You need to use an https address",
-        "steps": [
-          "Check whether the address starts with http",
-          "Ask an admin for the correct address"
-        ]
+        "steps": ["Check whether the address starts with http", "Ask an admin for the correct address"]
       },
       "unsupported": {
         "title": "This browser doesn't support background notifications",
-        "steps": [
-          "Please open the app in Chrome, Samsung Internet or Edge"
-        ]
+        "steps": ["Please open the app in Chrome, Samsung Internet or Edge"]
       },
       "denied": {
         "title": "{{browser}} is blocking notifications"

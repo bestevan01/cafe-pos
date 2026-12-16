@@ -5,6 +5,7 @@ import i18n from '../i18n';
 import { apiErrorMessage } from '../i18n/apiError';
 import StatCard from './stats/StatCard';
 import { useNotification } from '../hooks/useNotification';
+import { localizeSlotLabel } from '../utils/slotLabel';
 
 /** ISO 요일(1=월 … 7=일). 서버(utils/slotSchedule.js)가 같은 숫자를 이어 붙여 저장한다. */
 const DAYS = [{ key: '1' }, { key: '2' }, { key: '3' }, { key: '4' }, { key: '5' }, { key: '6' }, { key: '7' }];
@@ -148,7 +149,11 @@ function SlotSchedule({ endpoint, title, work, emptyHint }) {
 
     /** @param {any} s */
     const remove = async (s) => {
-        if (!(await confirm(t('slot.removeConfirm', { label: s.label }), { confirmText: t('slot.removeButton') })))
+        if (
+            !(await confirm(t('slot.removeConfirm', { label: localizeSlotLabel(s.label, s.slot_key) }), {
+                confirmText: t('slot.removeButton'),
+            }))
+        )
             return;
         try {
             await axios.delete(`${endpoint}/${s.id}`, authCfg());
@@ -199,7 +204,7 @@ function SlotSchedule({ endpoint, title, work, emptyHint }) {
                 <div className="is-row" key={s.id}>
                     <span className="is-main">
                         <span className="is-time">{s.run_at}</span>
-                        <span className="is-label">{s.label}</span>
+                        <span className="is-label">{localizeSlotLabel(s.label, s.slot_key)}</span>
                     </span>
                     <DayPicker days={s.days} disabled={busyId === s.id} onToggle={(d) => void changeDays(s, d)} />
                     <button className="is-btn ghost" onClick={() => remove(s)}>

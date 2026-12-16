@@ -6,6 +6,7 @@ import { formatNumber } from '../../i18n/format';
 import { apiErrorMessage } from '../../i18n/apiError';
 import { useNotification } from '../../hooks/useNotification';
 import { slotNames } from '../../utils/slotNames';
+import { localizeSlotLabel } from '../../utils/slotLabel';
 
 /**
  * 측정 방식별 묶음. 화면에서 이 순서대로 나온다.
@@ -238,7 +239,9 @@ function InventoryCount({ onClose }) {
                     draft
                         ? t('count.draftSaved')
                         : isDraft
-                          ? t('count.slotSubmitted', { slot: existing.slot_label ?? t('count.defaultSlot') })
+                          ? t('count.slotSubmitted', {
+                                slot: localizeSlotLabel(existing.slot_label, slot) || t('count.defaultSlot'),
+                            })
                           : t('count.edited'),
                     { icon: draft ? '📝' : '✅' },
                 );
@@ -248,8 +251,12 @@ function InventoryCount({ onClose }) {
                 // 들고 있던 회차와 실제로 저장된 회차가 다를 수 있다.
                 notify(
                     draft
-                        ? t('count.slotDraftSaved', { slot: res.data?.slot_label ?? t('count.defaultSlot') })
-                        : t('count.slotSubmitted', { slot: res.data?.slot_label ?? t('count.defaultSlot') }),
+                        ? t('count.slotDraftSaved', {
+                              slot: localizeSlotLabel(res.data?.slot_label, slot) || t('count.defaultSlot'),
+                          })
+                        : t('count.slotSubmitted', {
+                              slot: localizeSlotLabel(res.data?.slot_label, slot) || t('count.defaultSlot'),
+                          }),
                     { icon: draft ? '📝' : '✅' },
                 );
             }
@@ -386,7 +393,10 @@ function InventoryCount({ onClose }) {
                     {isFinal && <p className="ic-note">{t('count.submittedBy', { name: existing.counted_by_name })}</p>}
                     {isDraft && (
                         <p className="ic-note draft">
-                            {t('count.draftBy', { name: existing.counted_by_name, slot: existing.slot_label ?? '' })}
+                            {t('count.draftBy', {
+                                name: existing.counted_by_name,
+                                slot: localizeSlotLabel(existing.slot_label, slot),
+                            })}
                             <button type="button" className="ic-link" onClick={discardDraft}>
                                 {t('count.startOver')}
                             </button>

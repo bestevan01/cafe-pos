@@ -454,7 +454,7 @@ function CostAnalysis({ onBack }) {
                                 >
                                     {CATEGORIES.map((c) => (
                                         <option key={c} value={c}>
-                                            {c}
+                                            {catLabel(c)}
                                         </option>
                                     ))}
                                 </select>
