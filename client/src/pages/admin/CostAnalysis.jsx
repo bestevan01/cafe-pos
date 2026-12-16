@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { Trans, useTranslation } from 'react-i18next';
 import { displayMenuName } from '../../i18n/menuNames';
@@ -8,6 +8,7 @@ import { formatNumber, formatWon } from '../../i18n/format';
 import { socket, onResync } from '../../utils/socket';
 import AdminUserMenu from '../../components/AdminUserMenu';
 import { useNotification } from '../../hooks/useNotification';
+import { confirmStaleTranslations } from '../../utils/staleTranslations';
 import { useAdminView } from '../../hooks/useAdminView';
 import StatsLayout from '../../components/stats/StatsLayout';
 import StatCard from '../../components/stats/StatCard';
@@ -51,6 +52,8 @@ function CostAnalysis({ onBack }) {
     const { t } = useTranslation('admin');
     const { notify, confirm } = useNotification();
     const [ingredients, setIngredients] = useState(/** @type {import('../../types').Ingredient[]} */ ([]));
+    /** 서버에 저장된 원재료 이름(id → 한국어). 이름을 고쳤는지 알아보는 데 쓴다. */
+    const savedNamesRef = useRef(/** @type {Map<number, string>} */ (new Map()));
     const [menus, setMenus] = useState(/** @type {import('../../types').MenuWithRecipe[]} */ ([]));
     const [loading, setLoading] = useState(true);
     const [view, setView] = useAdminView('cost', 'analysis'); // 'analysis'(기본) | 'ingredients' | 'recipes'
@@ -79,6 +82,7 @@ function CostAnalysis({ onBack }) {
                 axios.get('/api/admin/recipes', auth),
             ]);
             setIngredients(ingRes.data);
+            savedNamesRef.current = new Map(ingRes.data.map((/** @type {any} */ i) => [i.id, i.name]));
             setMenus(recRes.data);
         } catch (/** @type {any} */ err) {
             console.error(err);
@@ -245,25 +249,41 @@ function CostAnalysis({ onBack }) {
         setIngredients((prev) => prev.map((i) => (i.id === id ? { ...i, [field]: value } : i)));
     };
 
+    /** @param {import('../../types').Ingredient} ing */
+    const rowValid = (ing) =>
+        Boolean(ing.name?.trim()) && Number(ing.purchase_amount) > 0 && Number(ing.purchase_price) >= 0;
+    /** @param {import('../../types').Ingredient} ing */
+    const rowPayload = (ing) => ({
+        name: ing.name.trim(),
+        purchase_price: Number(ing.purchase_price),
+        purchase_amount: Number(ing.purchase_amount),
+        unit: ing.unit,
+        category: catOf(ing),
+    });
+    /** 저장된 한국어 이름과 다른가. @param {import('../../types').Ingredient} ing */
+    const nameChanged = (ing) => {
+        const before = savedNamesRef.current.get(ing.id);
+        return before !== undefined && ing.name.trim() !== before.trim();
+    };
+
     // 행을 서버에 저장 (blur 시)
     /** @param {import('../../types').Ingredient} ing */
     const saveIngredient = async (ing) => {
-        if (!ing.name?.trim() || !(Number(ing.purchase_amount) > 0) || !(Number(ing.purchase_price) >= 0)) {
+        if (!rowValid(ing)) {
             notify(t('cost.valueInvalid'), { icon: '⚠️' });
             return;
         }
+        // 한국어 이름을 고쳤는데 번역은 예전 그대로면 묻는다. '번역 고치기'를 고르면 저장하지 않고
+        // 입력한 이름을 남겨 둔다 — 번역을 저장할 때 함께 저장된다(saveIngredientName).
+        if (nameChanged(ing)) {
+            const stale = /** @type {const} */ (['en', 'vi']).filter((l) => ing[`name_${l}`]);
+            if (!(await confirmStaleTranslations(confirm, [...stale]))) {
+                notify(i18n.t('common:translations.staleFixHint'), { icon: '💡' });
+                return;
+            }
+        }
         try {
-            await axios.patch(
-                `/api/admin/ingredients/${ing.id}`,
-                {
-                    name: ing.name.trim(),
-                    purchase_price: Number(ing.purchase_price),
-                    purchase_amount: Number(ing.purchase_amount),
-                    unit: ing.unit,
-                    category: catOf(ing),
-                },
-                auth,
-            );
+            await axios.patch(`/api/admin/ingredients/${ing.id}`, rowPayload(ing), auth);
             await fetchAll();
         } catch (/** @type {any} */ err) {
             console.error(err);
@@ -277,8 +297,16 @@ function CostAnalysis({ onBack }) {
      * @param {{en?: string, vi?: string}} patch
      */
     const saveIngredientName = async (id, patch) => {
+        // 고친 한국어 이름이 아직 저장 전이면(번역 확인 창에서 '번역 고치기') 행도 함께 저장한다.
+        // 따로 보내면 아래 fetchAll이 입력해 둔 이름을 서버 값으로 덮어 버린다.
+        const ing = ingredients.find((i) => i.id === id);
+        const pending = ing && nameChanged(ing) && rowValid(ing) ? rowPayload(ing) : {};
         try {
-            await axios.patch(`/api/admin/ingredients/${id}`, { name_en: patch.en, name_vi: patch.vi }, auth);
+            await axios.patch(
+                `/api/admin/ingredients/${id}`,
+                { ...pending, name_en: patch.en, name_vi: patch.vi },
+                auth,
+            );
             await fetchAll();
         } catch (/** @type {any} */ err) {
             console.error(err);

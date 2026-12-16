@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../i18n/apiError';
 import StatCard from './stats/StatCard';
 import Button from './ui/Button';
 import { useNotification } from '../hooks/useNotification';
+import { confirmStaleTranslations } from '../utils/staleTranslations';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 
@@ -18,7 +19,7 @@ const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getIte
 function HygieneGuideEditor() {
     const { t } = useTranslation('hygiene');
     const { t: tc } = useTranslation('common');
-    const { notify } = useNotification();
+    const { notify, confirm } = useNotification();
     const [value, setValue] = useState('');
     const [saved, setSaved] = useState('');
     const [tr, setTr] = useState({ en: '', vi: '' });
@@ -50,6 +51,16 @@ function HygieneGuideEditor() {
     }, [load]);
 
     const save = async () => {
+        // 한국어를 새로 썼는데 번역은 예전 그대로면, 그 언어 직원에게는 이전 안내가 보인다. 저장 전에 묻는다.
+        if (value.trim() && value.trim() !== saved.trim()) {
+            const stale = /** @type {const} */ (['en', 'vi']).filter(
+                (l) => savedTr[l].trim() && tr[l].trim() === savedTr[l].trim(),
+            );
+            if (!(await confirmStaleTranslations(confirm, [...stale]))) {
+                setShowTr(true); // 번역 칸을 펼쳐 바로 고칠 수 있게 한다. 한국어 입력은 그대로 둔다.
+                return;
+            }
+        }
         setSaving(true);
         try {
             await axios.put('/api/admin/hygiene/guide', { value, value_en: tr.en, value_vi: tr.vi }, authCfg());

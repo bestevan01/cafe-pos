@@ -123,6 +123,11 @@
     "vi": "Vietnamese (empty = Korean)",
     "saveFailed": "Could not save the translation.",
     "enShort": "English",
-    "viShort": "Vietnamese"
+    "viShort": "Vietnamese",
+    "staleTitle": "Check translations",
+    "staleConfirm": "You changed the Korean text, but these translations were not updated: {{langs}}. If you save now, screens in those languages will still show the old text. Save anyway?",
+    "staleKeep": "Save anyway",
+    "staleFix": "Edit translation",
+    "staleFixHint": "Tap the 🌐 EN VI button to update the translation. The new name is saved together with it."
   }
 }

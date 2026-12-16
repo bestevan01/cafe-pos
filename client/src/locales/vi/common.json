@@ -121,6 +121,11 @@
     "vi": "Tiếng Việt (trống = tiếng Hàn)",
     "saveFailed": "Không lưu được bản dịch.",
     "enShort": "Tiếng Anh",
-    "viShort": "Tiếng Việt"
+    "viShort": "Tiếng Việt",
+    "staleTitle": "Kiểm tra bản dịch",
+    "staleConfirm": "Bạn đã đổi nội dung tiếng Hàn nhưng bản dịch {{langs}} vẫn giữ như cũ. Nếu lưu bây giờ, màn hình hiển thị bằng ngôn ngữ đó sẽ vẫn hiện nội dung cũ. Vẫn lưu?",
+    "staleKeep": "Vẫn lưu",
+    "staleFix": "Sửa bản dịch",
+    "staleFixHint": "Hãy bấm nút 🌐 EN VI để sửa bản dịch. Tên mới sẽ được lưu cùng lúc."
   }
 }
