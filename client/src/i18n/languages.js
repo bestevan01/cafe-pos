@@ -36,6 +36,19 @@ export function parseLanguage(raw) {
  * @returns {LanguageCode}
  */
 export function detectDeviceLanguage() {
+    // 개발 서버에서만: 기기 언어를 바꾸지 않고 감지 결과를 흉내 낸다.
+    //   http://localhost:5173/?lang=vi   → 이 탭에서 계속 베트남어 기기처럼 동작(sessionStorage에 기억)
+    //   http://localhost:5173/?lang=     → 해제
+    // import.meta.env.DEV는 빌드 때 false로 치환되어 이 블록은 운영 번들에 들어가지 않는다.
+    if (import.meta.env.DEV) {
+        const q = new URLSearchParams(location.search).get('lang');
+        if (q !== null) {
+            if (q) sessionStorage.setItem('devLang', q);
+            else sessionStorage.removeItem('devLang');
+        }
+        const forced = parseLanguage(sessionStorage.getItem('devLang'));
+        if (forced) return forced;
+    }
     const prefs = navigator.languages?.length ? navigator.languages : [navigator.language];
     for (const p of prefs) {
         const found = parseLanguage(p);
