@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatWon, formatDate } from '../../i18n/format';
 import { socket, onResync } from '../../utils/socket';
 import { debounce } from '../../utils/debounce';
 import * as XLSX from 'xlsx';
@@ -10,11 +13,16 @@ import Card from '../../components/ui/Card';
 import { useNotification } from '../../hooks/useNotification';
 import { useAdminView } from '../../hooks/useAdminView';
 
+/** 결제수단 값을 번역 키로. 알 수 없는 값은 현금으로 본다(화면의 기존 동작 그대로). @param {string} m */
+const payKey = (m) => (m === 'bank' || m === 'event' ? m : 'cash');
+
 /**
  * @param {object} props
  * @param {() => void} props.onBack
  */
 function SalesDashboard({ onBack }) {
+    const { t } = useTranslation('admin');
+    const { t: tc } = useTranslation('common');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -60,7 +68,7 @@ function SalesDashboard({ onBack }) {
             const res = await axios.get('/api/admin/sales/summary', getAuthHeader());
             setSummary(res.data);
         } catch {
-            notify('매출 요약을 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-sales' });
+            notify(i18n.t('admin:sales.summaryFailed'), { icon: '⚠️', dedupeKey: 'load-sales' });
         }
     }, [notify]);
 
@@ -84,8 +92,8 @@ function SalesDashboard({ onBack }) {
                 setSalesData(res.data);
             } catch (/** @type {any} */ err) {
                 if (err.response && err.response.status === 401)
-                    notify('로그인 세션이 만료되었습니다.', { icon: '🔒' });
-                else notify('매출 데이터를 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-sales' });
+                    notify(i18n.t('admin:sales.sessionExpired'), { icon: '🔒' });
+                else notify(i18n.t('admin:sales.loadFailed'), { icon: '⚠️', dedupeKey: 'load-sales' });
             } finally {
                 setLoading(false);
             }
@@ -127,9 +135,9 @@ function SalesDashboard({ onBack }) {
     /** @param {string} id */
     const handleDelete = async (id) => {
         if (
-            !(await confirm('정말 삭제(환불) 처리하시겠습니까?', {
-                title: '매출 삭제',
-                confirmText: '삭제',
+            !(await confirm(t('sales.deleteConfirm'), {
+                title: t('sales.deleteTitle'),
+                confirmText: t('sales.delete'),
                 danger: true,
             }))
         )
@@ -139,7 +147,7 @@ function SalesDashboard({ onBack }) {
             await fetchMonth(selectedYear, selectedMonth, { force: true });
             await fetchSummary();
         } catch {
-            notify('삭제 실패: 권한이 없거나 오류가 발생했습니다.', { icon: '⚠️' });
+            notify(t('sales.deleteFailed'), { icon: '⚠️' });
         }
     };
 
@@ -223,19 +231,19 @@ function SalesDashboard({ onBack }) {
 
     const exportExcel = () => {
         const excelData = sortedData.map((item) => ({
-            날짜: new Date(item.created_at).toLocaleString('ko-KR'),
-            주문번호: item.display_id,
-            일일번호: item.daily_number,
-            메뉴명: item.menu_name,
-            수량: item.quantity,
-            결제금액: item.total_price,
-            결제수단: item.payment_method === 'bank' ? '계좌이체' : item.payment_method === 'event' ? '이벤트' : '현금',
-            담당자: item.staff_name,
+            [t('sales.excel.date')]: formatDate(item.created_at, { dateStyle: 'short', timeStyle: 'medium' }),
+            [t('sales.excel.orderNo')]: item.display_id,
+            [t('sales.excel.dailyNo')]: item.daily_number,
+            [t('sales.excel.menu')]: item.menu_name,
+            [t('sales.excel.qty')]: item.quantity,
+            [t('sales.excel.amount')]: item.total_price,
+            [t('sales.excel.method')]: t(`sales.excelMethod.${payKey(item.payment_method)}`),
+            [t('sales.excel.staff')]: item.staff_name,
         }));
         const ws = XLSX.utils.json_to_sheet(excelData);
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, '매출내역');
-        XLSX.writeFile(wb, `매출내역_${selectedYear}-${String(selectedMonth).padStart(2, '0')}.xlsx`);
+        XLSX.utils.book_append_sheet(wb, ws, t('sales.excel.sheet'));
+        XLSX.writeFile(wb, `${t('sales.excel.file')}_${selectedYear}-${String(selectedMonth).padStart(2, '0')}.xlsx`);
     };
 
     const resetFilters = () => {
@@ -269,13 +277,12 @@ function SalesDashboard({ onBack }) {
               ).sort((a, b) => a - b);
 
     const periodLabel = useMemo(() => {
-        let label = `${selectedYear}년 ${selectedMonth}월`;
-        if (selectedDay !== 'all') label += ` ${selectedDay}일`;
-        if (selectedHour !== 'all') label += ` ${selectedHour}시`;
-        if (selectedPaymentMethod !== 'all')
-            label += ` (${selectedPaymentMethod === 'bank' ? '계좌' : selectedPaymentMethod === 'event' ? '이벤트' : '현금'})`;
+        let label = t('sales.periodYM', { year: selectedYear, month: selectedMonth });
+        if (selectedDay !== 'all') label += t('sales.periodDay', { day: selectedDay });
+        if (selectedHour !== 'all') label += t('sales.periodHour', { hour: selectedHour });
+        if (selectedPaymentMethod !== 'all') label += ` (${t(`sales.periodMethod.${payKey(selectedPaymentMethod)}`)})`;
         return label;
-    }, [selectedYear, selectedMonth, selectedDay, selectedHour, selectedPaymentMethod]);
+    }, [t, selectedYear, selectedMonth, selectedDay, selectedHour, selectedPaymentMethod]);
 
     // ---------------------------------------------------------
     // [6] 렌더링 (Render)
@@ -380,9 +387,9 @@ function SalesDashboard({ onBack }) {
             <div className="sales-header">
                 <div className="header-left">
                     <Button variant="neutral" icon="⬅" onClick={onBack}>
-                        뒤로
+                        {t('sales.back')}
                     </Button>
-                    <h2 className="admin-page-title">💰 매출 통계</h2>
+                    <h2 className="admin-page-title">{t('sales.title')}</h2>
                 </div>
                 <div className="header-right">
                     <div className="theme-wrapper">
@@ -403,29 +410,29 @@ function SalesDashboard({ onBack }) {
                         void fetchSummary();
                     }}
                 >
-                    새로고침
+                    {t('sales.refresh')}
                 </Button>
                 <Button variant="secondary" icon="📊" className="sl-hdr-btn" onClick={() => setShowAdvanced(true)}>
-                    고급 통계
+                    {t('sales.advanced')}
                 </Button>
                 <Button variant="secondary" icon="📗" className="sl-hdr-btn" onClick={exportExcel}>
-                    엑셀 다운로드
+                    {t('sales.excelButton')}
                 </Button>
             </div>
 
             {/* 요약 통계 카드 (서버 집계 — 데이터가 쌓여도 즉시) */}
             <div className="stats-grid">
                 <div className="stat-card">
-                    <h3 className="stat-title">📅 오늘 매출</h3>
-                    <p className="stat-val">{stats.today.toLocaleString()}원</p>
+                    <h3 className="stat-title">{t('sales.today')}</h3>
+                    <p className="stat-val">{formatWon(stats.today)}</p>
                 </div>
                 <div className="stat-card">
-                    <h3 className="stat-title">🗓 이번 달 매출</h3>
-                    <p className="stat-val green">{stats.month.toLocaleString()}원</p>
+                    <h3 className="stat-title">{t('sales.thisMonth')}</h3>
+                    <p className="stat-val green">{formatWon(stats.month)}</p>
                 </div>
                 <div className="stat-card">
-                    <h3 className="stat-title">💰 전체 누적 매출</h3>
-                    <p className="stat-val blue">{stats.total.toLocaleString()}원</p>
+                    <h3 className="stat-title">{t('sales.total')}</h3>
+                    <p className="stat-val blue">{formatWon(stats.total)}</p>
                 </div>
             </div>
 
@@ -433,9 +440,12 @@ function SalesDashboard({ onBack }) {
             <Card className="table-card">
                 <div className="filter-area">
                     <h3 className="filter-title" style={{ margin: 0 }}>
-                        상세 내역 · {periodLabel}{' '}
+                        {t('sales.detail', { period: periodLabel })}{' '}
                         <span style={{ fontWeight: 'normal', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                            ({stats.count}건 · {stats.filteredTotal.toLocaleString()}원)
+                            {t('sales.detailCount', {
+                                count: tc('units.count', { n: stats.count }),
+                                amount: formatWon(stats.filteredTotal),
+                            })}
                         </span>
                     </h3>
                     <div className="filter-group">
@@ -445,7 +455,7 @@ function SalesDashboard({ onBack }) {
                                 className="btn-filter"
                                 style={{ backgroundColor: 'var(--neutral)' }}
                             >
-                                이번 달로
+                                {t('sales.toThisMonth')}
                             </button>
                             <select
                                 value={selectedPaymentMethod}
@@ -456,9 +466,9 @@ function SalesDashboard({ onBack }) {
                                         selectedPaymentMethod !== 'all' ? 'var(--accent)' : 'var(--border-color, #ccc)',
                                 }}
                             >
-                                <option value="all">결제수단: 전체</option>
-                                <option value="cash">현금</option>
-                                <option value="bank">계좌이체</option>
+                                <option value="all">{t('sales.methodAll')}</option>
+                                <option value="cash">{t('sales.methodCash')}</option>
+                                <option value="bank">{t('sales.methodBank')}</option>
                             </select>
                         </div>
                         <div className="filter-row bottom-row">
@@ -480,7 +490,7 @@ function SalesDashboard({ onBack }) {
                             >
                                 {getAvailableYears().map((year) => (
                                     <option key={year} value={String(year)}>
-                                        {year}년
+                                        {tc('units.year', { n: year })}
                                     </option>
                                 ))}
                             </select>
@@ -495,7 +505,7 @@ function SalesDashboard({ onBack }) {
                             >
                                 {getAvailableMonths().map((month) => (
                                     <option key={String(month)} value={String(month)}>
-                                        {month}월
+                                        {tc('units.month', { n: month })}
                                     </option>
                                 ))}
                             </select>
@@ -507,10 +517,10 @@ function SalesDashboard({ onBack }) {
                                 }}
                                 className="filter-select"
                             >
-                                <option value="all">일 전체</option>
+                                <option value="all">{t('sales.dayAll')}</option>
                                 {getAvailableDays().map((day) => (
                                     <option key={String(day)} value={String(day)}>
-                                        {day}일
+                                        {tc('units.day', { n: day })}
                                     </option>
                                 ))}
                             </select>
@@ -520,10 +530,10 @@ function SalesDashboard({ onBack }) {
                                 className="filter-select"
                                 disabled={selectedDay === 'all'}
                             >
-                                <option value="all">시간 전체</option>
+                                <option value="all">{t('sales.hourAll')}</option>
                                 {getAvailableHours().map((hour) => (
                                     <option key={String(hour)} value={String(hour)}>
-                                        {hour}시
+                                        {tc('units.hour', { hour })}
                                     </option>
                                 ))}
                             </select>
@@ -537,23 +547,27 @@ function SalesDashboard({ onBack }) {
                         <thead>
                             <tr>
                                 <th onClick={() => requestSort('created_at')}>
-                                    날짜/시간 {getSortIndicator('created_at')}
+                                    {t('sales.colDateTime')} {getSortIndicator('created_at')}
                                 </th>
                                 <th onClick={() => requestSort('display_id')}>
-                                    주문번호 {getSortIndicator('display_id')}
+                                    {t('sales.colOrderNo')} {getSortIndicator('display_id')}
                                 </th>
-                                <th onClick={() => requestSort('menu_name')}>메뉴명 {getSortIndicator('menu_name')}</th>
-                                <th onClick={() => requestSort('quantity')}>수량 {getSortIndicator('quantity')}</th>
+                                <th onClick={() => requestSort('menu_name')}>
+                                    {t('sales.colMenu')} {getSortIndicator('menu_name')}
+                                </th>
+                                <th onClick={() => requestSort('quantity')}>
+                                    {t('sales.colQty')} {getSortIndicator('quantity')}
+                                </th>
                                 <th onClick={() => requestSort('total_price')}>
-                                    금액 {getSortIndicator('total_price')}
+                                    {t('sales.colAmount')} {getSortIndicator('total_price')}
                                 </th>
                                 <th onClick={() => requestSort('payment_method')}>
-                                    결제수단 {getSortIndicator('payment_method')}
+                                    {t('sales.colMethod')} {getSortIndicator('payment_method')}
                                 </th>
                                 <th onClick={() => requestSort('staff_name')}>
-                                    담당자 {getSortIndicator('staff_name')}
+                                    {t('sales.colStaff')} {getSortIndicator('staff_name')}
                                 </th>
-                                <th>관리</th>
+                                <th>{t('sales.colManage')}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -563,7 +577,7 @@ function SalesDashboard({ onBack }) {
                                         colSpan={8}
                                         style={{ padding: '30px', textAlign: 'center', color: 'var(--text-secondary)' }}
                                     >
-                                        불러오는 중...
+                                        {t('sales.loading')}
                                     </td>
                                 </tr>
                             ) : sortedData.length === 0 ? (
@@ -572,14 +586,14 @@ function SalesDashboard({ onBack }) {
                                         colSpan={8}
                                         style={{ padding: '30px', textAlign: 'center', color: 'var(--text-secondary)' }}
                                     >
-                                        데이터가 없습니다.
+                                        {t('sales.empty')}
                                     </td>
                                 </tr>
                             ) : (
                                 sortedData.map((item) => (
                                     <tr key={item.id}>
                                         <td>
-                                            {new Date(item.created_at).toLocaleString('ko-KR', {
+                                            {formatDate(item.created_at, {
                                                 year: 'numeric',
                                                 month: '2-digit',
                                                 day: '2-digit',
@@ -599,17 +613,13 @@ function SalesDashboard({ onBack }) {
                                         <td style={{ fontWeight: 'bold' }}>{item.menu_name}</td>
                                         <td>{item.quantity}</td>
                                         <td className="text-red" style={{ fontWeight: 'bold' }}>
-                                            {item.total_price.toLocaleString()}원
+                                            {formatWon(item.total_price)}
                                         </td>
                                         <td>
                                             <span
                                                 className={`pay-badge ${item.payment_method === 'bank' ? 'pay-bank' : item.payment_method === 'event' ? 'pay-event' : 'pay-cash'}`}
                                             >
-                                                {item.payment_method === 'bank'
-                                                    ? '🏦 계좌'
-                                                    : item.payment_method === 'event'
-                                                      ? '🎁 이벤트'
-                                                      : '💵 현금'}
+                                                {t(`sales.pay.${payKey(item.payment_method)}`)}
                                             </span>
                                         </td>
                                         <td className="text-blue" style={{ fontWeight: 'bold' }}>
@@ -618,7 +628,7 @@ function SalesDashboard({ onBack }) {
                                         <td>
                                             {/* eslint-disable-next-line react-hooks/refs -- handleDelete는 onClick(이벤트 핸들러) 안에서만 실행되고, 내부에서 호출하는 fetchMonth의 monthCacheRef 읽기도 렌더링 중이 아니라 오탐 */}
                                             <button onClick={() => handleDelete(item.id)} className="btn-del">
-                                                삭제
+                                                {t('sales.delete')}
                                             </button>
                                         </td>
                                     </tr>
@@ -632,18 +642,18 @@ function SalesDashboard({ onBack }) {
                 <div className="sales-card-view">
                     {loading ? (
                         <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-secondary)' }}>
-                            불러오는 중...
+                            {t('sales.loading')}
                         </div>
                     ) : sortedData.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-secondary)' }}>
-                            데이터가 없습니다.
+                            {t('sales.empty')}
                         </div>
                     ) : (
                         sortedData.map((item) => (
                             <div key={item.id} className="mobile-card">
                                 <div className="mc-header">
                                     <span>
-                                        {new Date(item.created_at).toLocaleString('ko-KR', {
+                                        {formatDate(item.created_at, {
                                             year: '2-digit',
                                             month: '2-digit',
                                             day: '2-digit',
@@ -669,7 +679,7 @@ function SalesDashboard({ onBack }) {
                                             x{item.quantity}
                                         </span>
                                     </div>
-                                    <div className="mc-price">{item.total_price.toLocaleString()}원</div>
+                                    <div className="mc-price">{formatWon(item.total_price)}</div>
                                 </div>
                                 <div className="mc-footer">
                                     <span
@@ -688,15 +698,11 @@ function SalesDashboard({ onBack }) {
                                         <span
                                             className={`pay-badge ${item.payment_method === 'bank' ? 'pay-bank' : item.payment_method === 'event' ? 'pay-event' : 'pay-cash'}`}
                                         >
-                                            {item.payment_method === 'bank'
-                                                ? '🏦 계좌'
-                                                : item.payment_method === 'event'
-                                                  ? '🎁 이벤트'
-                                                  : '💵 현금'}
+                                            {t(`sales.pay.${payKey(item.payment_method)}`)}
                                         </span>
                                         {/* eslint-disable-next-line react-hooks/refs -- handleDelete는 onClick(이벤트 핸들러) 안에서만 실행되고, 내부에서 호출하는 fetchMonth의 monthCacheRef 읽기도 렌더링 중이 아니라 오탐 */}
                                         <button onClick={() => handleDelete(item.id)} className="btn-del">
-                                            삭제
+                                            {t('sales.delete')}
                                         </button>
                                     </div>
                                 </div>

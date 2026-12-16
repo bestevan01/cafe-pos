@@ -175,5 +175,70 @@
     "descDiscount": "캐셔 화면에서 이 버튼을 누르면 결제 금액이 {{amount}} 차감되어 처리됩니다.",
     "visible": "🟢 POS 노출 중",
     "hidden": "⚫ POS 숨김"
+  },
+  "sales": {
+    "summaryFailed": "매출 요약을 불러오지 못했습니다.",
+    "sessionExpired": "로그인 세션이 만료되었습니다.",
+    "loadFailed": "매출 데이터를 불러오지 못했습니다.",
+    "deleteConfirm": "정말 삭제(환불) 처리하시겠습니까?",
+    "deleteTitle": "매출 삭제",
+    "delete": "삭제",
+    "deleteFailed": "삭제 실패: 권한이 없거나 오류가 발생했습니다.",
+    "excel": {
+      "date": "날짜",
+      "orderNo": "주문번호",
+      "dailyNo": "일일번호",
+      "menu": "메뉴명",
+      "qty": "수량",
+      "amount": "결제금액",
+      "method": "결제수단",
+      "staff": "담당자",
+      "sheet": "매출내역",
+      "file": "매출내역"
+    },
+    "excelMethod": {
+      "bank": "계좌이체",
+      "event": "이벤트",
+      "cash": "현금"
+    },
+    "periodYM": "{{year}}년 {{month}}월",
+    "periodDay": " {{day}}일",
+    "periodHour": " {{hour}}시",
+    "periodMethod": {
+      "bank": "계좌",
+      "event": "이벤트",
+      "cash": "현금"
+    },
+    "back": "뒤로",
+    "title": "💰 매출 통계",
+    "refresh": "새로고침",
+    "advanced": "고급 통계",
+    "excelButton": "엑셀 다운로드",
+    "today": "📅 오늘 매출",
+    "thisMonth": "🗓 이번 달 매출",
+    "total": "💰 전체 누적 매출",
+    "detail": "상세 내역 · {{period}}",
+    "detailCount": "({{count}} · {{amount}})",
+    "toThisMonth": "이번 달로",
+    "methodAll": "결제수단: 전체",
+    "methodCash": "현금",
+    "methodBank": "계좌이체",
+    "dayAll": "일 전체",
+    "hourAll": "시간 전체",
+    "colDateTime": "날짜/시간",
+    "colOrderNo": "주문번호",
+    "colMenu": "메뉴명",
+    "colQty": "수량",
+    "colAmount": "금액",
+    "colMethod": "결제수단",
+    "colStaff": "담당자",
+    "colManage": "관리",
+    "loading": "불러오는 중...",
+    "empty": "데이터가 없습니다.",
+    "pay": {
+      "bank": "🏦 계좌",
+      "event": "🎁 이벤트",
+      "cash": "💵 현금"
+    }
   }
 }

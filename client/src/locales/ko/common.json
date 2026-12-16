@@ -96,6 +96,9 @@
     "count": "{{n}}건",
     "cups": "{{n}}잔",
     "menus": "{{n}}개 메뉴",
-    "hour": "{{hour}}시"
+    "hour": "{{hour}}시",
+    "year": "{{n}}년",
+    "month": "{{n}}월",
+    "day": "{{n}}일"
   }
 }
