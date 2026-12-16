@@ -1,5 +1,9 @@
 import { useState, useEffect, useCallback, Fragment } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatDate } from '../../i18n/format';
+import { apiErrorMessage } from '../../i18n/apiError';
 import AdminUserMenu from '../../components/AdminUserMenu';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
@@ -10,6 +14,7 @@ import { useNotification } from '../../hooks/useNotification';
  * @param {() => void} props.onBack
  */
 function UsersDashboard({ onBack }) {
+    const { t } = useTranslation('admin');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -37,7 +42,7 @@ function UsersDashboard({ onBack }) {
             const res = await axios.get('/api/admin/users', getAuthHeader());
             setUsers(res.data);
         } catch {
-            notify('직원 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+            notify(i18n.t('admin:users.loadFailed'), {
                 icon: '⚠️',
                 dedupeKey: 'load-users',
             });
@@ -54,16 +59,16 @@ function UsersDashboard({ onBack }) {
     // 화면에 띄워두고 관리자가 직원에게 직접 전달하게 한다(다시 조회할 수 없다).
     /** @param {import('../../types').User} target */
     const handleResetPassword = async (target) => {
-        const ok = await confirm(
-            `${target.name}(@${target.username})님의 비밀번호를 초기화합니다.\n기존 비밀번호는 즉시 사용할 수 없게 되고, 임시 비밀번호가 한 번만 표시됩니다.`,
-            { title: '🔑 비밀번호 초기화', confirmText: '초기화' },
-        );
+        const ok = await confirm(t('users.resetConfirm', { name: target.name, username: target.username }), {
+            title: t('users.resetTitle'),
+            confirmText: t('users.resetButton'),
+        });
         if (!ok) return;
         try {
             const res = await axios.post(`/api/admin/users/${target.id}/reset-password`, {}, getAuthHeader());
             setResetResult({ name: res.data.name, username: res.data.username, password: res.data.tempPassword });
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '비밀번호 초기화에 실패했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('users.resetFailed')), { icon: '⚠️' });
         }
     };
 
@@ -73,18 +78,18 @@ function UsersDashboard({ onBack }) {
      */
     const handleRoleChange = async (id, newRole) => {
         if (
-            !(await confirm(`정말 권한을 ${newRole}(으)로 변경하시겠습니까?`, {
-                title: '권한 변경',
-                confirmText: '변경',
+            !(await confirm(t('users.roleConfirm', { role: t(`users.roleLabel.${newRole}`) }), {
+                title: t('users.roleTitle'),
+                confirmText: t('users.roleButton'),
             }))
         )
             return;
         try {
             await axios.patch(`/api/admin/users/${id}/role`, { role: newRole }, getAuthHeader());
-            notify('변경되었습니다.', { icon: '✅' });
+            notify(t('users.roleChanged'), { icon: '✅' });
             await fetchUsers();
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '변경 실패', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('users.roleFailed')), { icon: '⚠️' });
         }
     };
 
@@ -92,26 +97,26 @@ function UsersDashboard({ onBack }) {
     const handleDeleteUser = async (targetUser) => {
         if (targetUser.role === 'pending') {
             if (
-                !(await confirm(`'${targetUser.name}' 님의 가입 신청을 거절하고 계정을 삭제하시겠습니까?`, {
-                    title: '가입 거절',
-                    confirmText: '거절·삭제',
+                !(await confirm(t('users.rejectConfirm', { name: targetUser.name }), {
+                    title: t('users.rejectTitle'),
+                    confirmText: t('users.rejectButton'),
                     danger: true,
                 }))
             )
                 return;
         } else if (targetUser.role === 'staff') {
             if (
-                !(await confirm(`정말 직원 '${targetUser.name}' 님의 계정을 삭제하시겠습니까?`, {
-                    title: '직원 계정 삭제',
-                    confirmText: '삭제',
+                !(await confirm(t('users.deleteConfirm', { name: targetUser.name }), {
+                    title: t('users.deleteTitle'),
+                    confirmText: t('users.deleteButton'),
                     danger: true,
                 }))
             )
                 return;
             if (
-                !(await confirm('직원의 계정 및 관련 데이터가 영구적으로 삭제됩니다.\n그래도 삭제하시겠습니까?', {
-                    title: '⚠️ 최종 경고',
-                    confirmText: '영구 삭제',
+                !(await confirm(t('users.finalWarning'), {
+                    title: t('users.finalTitle'),
+                    confirmText: t('users.finalButton'),
                     danger: true,
                 }))
             )
@@ -120,19 +125,19 @@ function UsersDashboard({ onBack }) {
 
         try {
             await axios.delete(`/api/admin/users/${targetUser.id}`, getAuthHeader());
-            notify('계정이 완전히 삭제되었습니다.', { icon: '✅' });
+            notify(t('users.deleted'), { icon: '✅' });
             await fetchUsers();
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '계정 삭제에 실패했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('users.deleteFailed')), { icon: '⚠️' });
         }
     };
 
     // 권한별로 묶어서 보여준다. 섞여 있으면 학기 초에 승인할 사람을 골라내기 어렵다.
     // 조치가 필요한 '대기중'을 맨 위에 둔다.
     const GROUPS = [
-        { key: 'pending', label: '승인 대기', icon: '⏳' },
-        { key: 'admin', label: '관리자', icon: '👑' },
-        { key: 'staff', label: '직원', icon: '☕' },
+        { key: 'pending', label: t('users.group.pending'), icon: '⏳' },
+        { key: 'admin', label: t('users.group.admin'), icon: '👑' },
+        { key: 'staff', label: t('users.group.staff'), icon: '☕' },
     ];
     const userGroups = GROUPS.map((g) => ({
         ...g,
@@ -142,7 +147,7 @@ function UsersDashboard({ onBack }) {
             .sort((a, b) => {
                 if (a.id === currentUserId) return -1;
                 if (b.id === currentUserId) return 1;
-                return String(a.name).localeCompare(String(b.name), 'ko');
+                return String(a.name).localeCompare(String(b.name), i18n.language);
             }),
     })).filter((g) => g.users.length > 0);
 
@@ -255,9 +260,9 @@ function UsersDashboard({ onBack }) {
             <div className="users-header">
                 <div className="header-left">
                     <Button variant="neutral" icon="⬅" onClick={onBack}>
-                        뒤로
+                        {t('users.back')}
                     </Button>
-                    <h1 className="admin-page-title">👥 직원 관리</h1>
+                    <h1 className="admin-page-title">{t('users.title')}</h1>
                 </div>
                 <div className="theme-wrapper">
                     <AdminUserMenu />
@@ -269,11 +274,11 @@ function UsersDashboard({ onBack }) {
                 <table className="users-table-view">
                     <thead>
                         <tr>
-                            <th>이름</th>
-                            <th>아이디</th>
-                            <th>가입일</th>
-                            <th>현재 권한</th>
-                            <th>권한 변경</th>
+                            <th>{t('users.colName')}</th>
+                            <th>{t('users.colUsername')}</th>
+                            <th>{t('users.colJoined')}</th>
+                            <th>{t('users.colRole')}</th>
+                            <th>{t('users.colAction')}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -284,7 +289,9 @@ function UsersDashboard({ onBack }) {
                                         <span className="group-label">
                                             {group.icon} {group.label}
                                         </span>
-                                        <span className="group-count">{group.users.length}명</span>
+                                        <span className="group-count">
+                                            {t('users.people', { count: group.users.length })}
+                                        </span>
                                     </td>
                                 </tr>
                                 {group.users.map((user) => (
@@ -293,10 +300,12 @@ function UsersDashboard({ onBack }) {
                                             <strong>{user.name}</strong>
                                         </td>
                                         <td>{user.username}</td>
-                                        <td>{new Date(user.created_at).toLocaleDateString()}</td>
+                                        <td>{formatDate(user.created_at)}</td>
                                         <td>
                                             <span className={`role-badge ${getRoleClass(user.role)}`}>
-                                                {getRoleName(user.role)}
+                                                {t(`users.roleName.${user.role}`, {
+                                                    defaultValue: t('users.roleName.pending'),
+                                                })}
                                             </span>
                                         </td>
                                         <td>
@@ -320,29 +329,29 @@ function UsersDashboard({ onBack }) {
                 {resetResult && (
                     <div className="reset-overlay" onClick={() => setResetResult(null)}>
                         <div className="reset-modal" onClick={(e) => e.stopPropagation()}>
-                            <h3>🔑 임시 비밀번호</h3>
+                            <h3>{t('users.tempPassword')}</h3>
                             <p className="reset-who">
                                 {resetResult.name} (@{resetResult.username})
                             </p>
                             <div className="reset-pw">{resetResult.password}</div>
                             <p className="reset-warn">
-                                이 창을 닫으면 다시 볼 수 없습니다. 본인에게 직접 전달해주세요.
+                                {t('users.tempWarn1')}
                                 <br />
-                                직원이 로그인하면 새 비밀번호를 정하는 화면이 자동으로 뜹니다.
+                                {t('users.tempWarn2')}
                             </p>
                             <Button
                                 onClick={() => {
                                     void navigator.clipboard?.writeText(resetResult.password);
-                                    notify('복사했습니다.', { icon: '📋' });
+                                    notify(t('users.copied'), { icon: '📋' });
                                 }}
                                 size="lg"
                                 full
                                 style={{ marginBottom: 8 }}
                             >
-                                복사하기
+                                {t('users.copy')}
                             </Button>
                             <Button onClick={() => setResetResult(null)} variant="secondary" size="lg" full>
-                                전달했습니다
+                                {t('users.delivered')}
                             </Button>
                         </div>
                     </div>
@@ -356,7 +365,7 @@ function UsersDashboard({ onBack }) {
                                 <span className="group-label">
                                     {group.icon} {group.label}
                                 </span>
-                                <span className="group-count">{group.users.length}명</span>
+                                <span className="group-count">{t('users.people', { count: group.users.length })}</span>
                             </div>
                             {group.users.map((user) => (
                                 <div key={user.id} className="user-card">
@@ -366,11 +375,13 @@ function UsersDashboard({ onBack }) {
                                             <div className="user-id">@{user.username}</div>
                                         </div>
                                         <span className={`role-badge ${getRoleClass(user.role)}`}>
-                                            {getRoleName(user.role)}
+                                            {t(`users.roleName.${user.role}`, {
+                                                defaultValue: t('users.roleName.pending'),
+                                            })}
                                         </span>
                                     </div>
                                     <div className="user-card-body">
-                                        <div>📅 가입일: {new Date(user.created_at).toLocaleDateString()}</div>
+                                        <div>{t('users.joinedLine', { date: formatDate(user.created_at) })}</div>
                                     </div>
                                     <div className="user-card-actions">
                                         <RenderActionButtons
@@ -403,49 +414,43 @@ function UsersDashboard({ onBack }) {
  * @param {any} props.currentUserId  본인 계정은 버튼 대신 '내 계정' 표시
  */
 function RenderActionButtons({ user, handleRoleChange, handleDeleteUser, handleResetPassword, currentUserId }) {
-    if (user.id === currentUserId) return <div className="my-account-label">👤 내 계정</div>;
+    const { t } = useTranslation('admin');
+    if (user.id === currentUserId) return <div className="my-account-label">{t('users.me')}</div>;
 
     return (
         <>
             {user.role === 'pending' && (
                 <button className="btn-action-base btn-approve" onClick={() => handleRoleChange(user.id, 'staff')}>
-                    ✅ 승인
+                    {t('users.approve')}
                 </button>
             )}
             {user.role !== 'staff' && user.role !== 'pending' && (
                 <button className="btn-action-base btn-demote" onClick={() => handleRoleChange(user.id, 'staff')}>
-                    ⬇ 직원 강등
+                    {t('users.demote')}
                 </button>
             )}
             {user.role !== 'admin' && (
                 <button className="btn-action-base btn-promote" onClick={() => handleRoleChange(user.id, 'admin')}>
-                    ⬆ 관리자 승급
+                    {t('users.promote')}
                 </button>
             )}
             {user.role !== 'pending' && (
                 <button className="btn-action-base btn-wait" onClick={() => handleRoleChange(user.id, 'pending')}>
-                    ⏸ 대기로
+                    {t('users.toPending')}
                 </button>
             )}
             {user.role !== 'pending' && (
                 <button className="btn-action-base btn-reset" onClick={() => handleResetPassword(user)}>
-                    🔑 비밀번호 초기화
+                    {t('users.resetPw')}
                 </button>
             )}
             {user.role !== 'admin' && (
                 <button className="btn-action-base btn-delete" onClick={() => handleDeleteUser(user)}>
-                    🗑️ 삭제
+                    {t('users.remove')}
                 </button>
             )}
         </>
     );
-}
-
-/** @param {string} role */
-function getRoleName(role) {
-    if (role === 'admin') return '👑 관리자';
-    if (role === 'staff') return '☕ 직원';
-    return '⏳ 대기중';
 }
 
 /** @param {string} role */
