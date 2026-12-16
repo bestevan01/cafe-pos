@@ -18,6 +18,7 @@
   "time": {
     "am": "AM",
     "pm": "PM",
+    "evening": "PM",
     "slot": "{{hour}} {{half}}",
     "slotMinute": "{{hour}}:{{minute2}} {{half}}"
   }

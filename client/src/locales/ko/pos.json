@@ -72,7 +72,7 @@
     "cancelConfirm": "주문을 취소하시겠습니까?",
     "cancelTitle": "⚠️ 주문 취소",
     "cancelButton": "주문 취소",
-    "cancelFailed": "삭제 실패",
+    "cancelFailed": "주문 취소 실패",
     "title": "👨‍🍳 음료 제조 리스트",
     "paid": "입금 완료 💰",
     "unpaid": "미입금 ⚠️",

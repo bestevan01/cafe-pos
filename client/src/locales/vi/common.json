@@ -6,7 +6,7 @@
   },
   "format": {
     "won": "{{value}} ₩",
-    "wonCompact": "₩{{value}}"
+    "wonCompact": "{{value}} ₩"
   },
   "actions": {
     "close": "Đóng",

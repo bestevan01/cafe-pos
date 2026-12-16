@@ -17,6 +17,7 @@
   "time": {
     "am": "오전",
     "pm": "오후",
+    "evening": "오후",
     "slot": "{{half}} {{hour}}시",
     "slotMinute": "{{half}} {{hour}}시 {{minute}}분"
   }

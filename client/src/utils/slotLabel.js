@@ -24,7 +24,8 @@ export function localizeSlotLabel(label, slotKey) {
         const ko = `${h < 12 ? '오전' : '오후'} ${hour12}시${m ? ` ${m}분` : ''}`;
         if (label === ko) {
             return i18n.t(m ? 'schedule:slotName.withMinute' : 'schedule:slotName.withHour', {
-                half: i18n.t(h < 12 ? 'schedule:slotName.am' : 'schedule:slotName.pm'),
+                // 18시 이후는 저녁(베트남어 'tối'). 한국어·영어는 오후·PM과 같은 값이다.
+                half: i18n.t(h < 12 ? 'schedule:slotName.am' : h >= 18 ? 'schedule:slotName.evening' : 'schedule:slotName.pm'),
                 hour: hour12,
                 // 한국어는 '5분', 그 밖의 언어는 시계 표기라 '05'로 채운다.
                 minute: i18n.language.startsWith('ko') ? m : String(m).padStart(2, '0'),

@@ -129,7 +129,7 @@
     "retireConfirm": "\"{{name}}\"을(를) 조사 목록에서 빼시겠습니까?",
     "title": "📋 재고 품목 관리",
     "addCard": "품목 추가",
-    "namePlaceholder": "품목 이름 (예: 컵홀더(병역))",
+    "namePlaceholder": "품목 이름 (예: 우유(1L))",
     "containerSelectAria": "용기 이름",
     "perWeightPlaceholder": "한 {{container}} g",
     "perPackPlaceholder": "1{{unit}}=몇 개",

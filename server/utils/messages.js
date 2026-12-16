@@ -70,7 +70,8 @@ function slotLabel(lang, slot) {
     const ko = defaultLabelKo(h, m);
     if (slot.label !== ko) return slot.label;
     const params = {
-        half: tr(lang, h < 12 ? 'time.am' : 'time.pm'),
+        // 18시 이후는 저녁(베트남어 'tối'). 한국어·영어는 오후·PM과 같은 값이다.
+        half: tr(lang, h < 12 ? 'time.am' : h >= 18 ? 'time.evening' : 'time.pm'),
         hour: h % 12 === 0 ? 12 : h % 12,
         minute: m,
         minute2: String(m).padStart(2, '0'),

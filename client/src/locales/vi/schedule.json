@@ -52,6 +52,7 @@
   "slotName": {
     "am": "sáng",
     "pm": "chiều",
+    "evening": "tối",
     "withHour": "{{hour}} giờ {{half}}",
     "withMinute": "{{hour}}:{{minute}} {{half}}",
     "fallbackCount": "Kiểm kê"

@@ -28,12 +28,12 @@
     "diffOk": " (Bình thường ✅)",
     "diffBad": " (Không khớp ⚠️)",
     "confirmClose": "Xác nhận chốt ca (tan làm)",
-    "done": "Đã hoàn tất quyết toán hôm nay."
+    "done": "Đã hoàn tất chốt ca hôm nay."
   },
   "dash": {
     "loadFailed": "Tải bản ghi tiền két thất bại",
     "back": "Quay lại",
-    "title": "💰 Quản lý tiền két/quyết toán",
+    "title": "💰 Quản lý tiền két/chốt ca",
     "colDate": "Ngày",
     "colStatus": "Trạng thái",
     "colOpening": "Tiền két đầu ca",
@@ -42,7 +42,7 @@
     "colClosing": "Số tiền chốt thực tế",
     "colDiff": "Chênh lệch (sai số)",
     "loading": "Đang tải...",
-    "empty": "Chưa có bản ghi quyết toán.",
+    "empty": "Chưa có bản ghi chốt ca.",
     "closed": "Đã chốt ca",
     "open": "Đang kinh doanh"
   }

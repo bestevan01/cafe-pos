@@ -17,6 +17,7 @@
   "time": {
     "am": "sáng",
     "pm": "chiều",
+    "evening": "tối",
     "slot": "{{hour}} giờ {{half}}",
     "slotMinute": "{{hour}}:{{minute2}} {{half}}"
   }

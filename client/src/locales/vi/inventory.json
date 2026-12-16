@@ -129,7 +129,7 @@
     "retireConfirm": "Bạn có muốn loại \"{{name}}\" khỏi danh sách kiểm kê không?",
     "title": "📋 Quản lý mặt hàng kho",
     "addCard": "Thêm mặt hàng",
-    "namePlaceholder": "Tên mặt hàng (VD: Kẹp cốc (nhỏ))",
+    "namePlaceholder": "Tên mặt hàng (VD: Sữa tươi (1L))",
     "containerSelectAria": "Tên hộp",
     "perWeightPlaceholder": "g mỗi {{container}}",
     "perPackPlaceholder": "1 {{unit}} = bao nhiêu cái",

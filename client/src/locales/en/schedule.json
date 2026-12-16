@@ -53,6 +53,7 @@
   "slotName": {
     "am": "AM",
     "pm": "PM",
+    "evening": "PM",
     "withHour": "{{hour}} {{half}}",
     "withMinute": "{{hour}}:{{minute}} {{half}}",
     "fallbackCount": "Count"

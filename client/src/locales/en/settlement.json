@@ -3,7 +3,7 @@
     "noOpenRecord": "There is no opening record.",
     "loadError": "An error occurred while loading data.",
     "zeroConfirm": "The opening cash is ₩0. Open the store anyway?",
-    "openButton": "Open",
+    "openButton": "Open store",
     "mismatchMessage": "This doesn't match yesterday's closing cash!\n\n📆 Yesterday's closing: {{prev}}\n💵 Entered now: {{current}}\n❌ Difference: {{diff}}\n\nThe cash doesn't add up. Open anyway?",
     "mismatchTitle": "⚠️ Cash mismatch",
     "forceOpen": "Open anyway",

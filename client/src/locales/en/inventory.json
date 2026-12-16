@@ -131,7 +131,7 @@
     "retireConfirm": "Remove \"{{name}}\" from the count list?",
     "title": "📋 Manage stock items",
     "addCard": "Add item",
-    "namePlaceholder": "Item name (e.g. Cup holder (small))",
+    "namePlaceholder": "Item name (e.g. Milk (1L))",
     "containerSelectAria": "Container name",
     "perWeightPlaceholder": "g per {{container}}",
     "perPackPlaceholder": "1 {{unit}} = how many",
