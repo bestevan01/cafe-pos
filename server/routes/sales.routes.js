@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
+const { fail } = require('../utils/apiError');
 // 이번 달: 지난달 말일 다음 날 이상, 이번 달 말일 다음 날 미만.
 // 'CURDATE() - INTERVAL (DAY(CURDATE()) - 1) DAY'처럼 INTERVAL 뒤에 괄호를 쓰면 안 된다.
 // MySQL은 받아 주지만 TiDB는 INTERVAL() 함수로 읽어 문법 에러를 낸다.
@@ -36,9 +37,7 @@ router.get('/summary', authenticateToken, requireAdmin, async (req, res) => {
         });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/sales/summary 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '매출 요약을 불러오지 못했습니다.',
+        fail(res, 500, 'sales_summary_failed', '매출 요약을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -68,9 +67,7 @@ router.get('', authenticateToken, requireAdmin, async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/sales 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '매출 내역을 불러오지 못했습니다.',
+        fail(res, 500, 'sales_load_failed', '매출 내역을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -106,9 +103,7 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/admin/sales/${id} 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '매출 내역 삭제에 실패했습니다.',
+        fail(res, 500, 'sales_delete_failed', '매출 내역 삭제에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }

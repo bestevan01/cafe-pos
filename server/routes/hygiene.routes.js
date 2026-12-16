@@ -10,6 +10,7 @@ const { hygieneSlots } = require('../utils/hygieneSlots');
 const { slotSql } = require('../utils/slotSchedule');
 const { getSetting } = require('../utils/storeSettings');
 
+const { fail } = require('../utils/apiError');
 // 직원용 위생 점검 API. 로그인만 하면 누구나 쓴다(역할 무관).
 // 항목 편집·기록 조회는 관리자 전용이라 hygieneAdmin.routes.js에 따로 있다.
 router.use(authenticateToken);
@@ -39,9 +40,7 @@ router.get('/items', async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/hygiene/items 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '위생 점검 항목을 불러오지 못했습니다.',
+        fail(res, 500, 'hygiene_items_load_failed', '위생 점검 항목을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -98,9 +97,7 @@ router.get('/today', async (req, res) => {
         res.json({ slots, current_slot: now.key, off_day: now.offDay, guide: guide?.value ?? null });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/hygiene/today 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '오늘 점검 기록을 확인하지 못했습니다.',
+        fail(res, 500, 'hygiene_today_failed', '오늘 점검 기록을 확인하지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -114,7 +111,7 @@ const STATUSES = ['ok', 'fail', 'na'];
  * 클라이언트가 보낸 문구를 그대로 믿으면 기록을 위조할 수 있다.
  * @param {any[]} items 현재 활성 항목
  * @param {any} body
- * @returns {{error: string}|{rows: any[][]}}
+ * @returns {{error: string, code: string, params?: Record<string, string>}|{rows: any[][]}}
  */
 function buildResultRows(items, body) {
     const input = Array.isArray(body.results) ? body.results : [];
@@ -126,7 +123,11 @@ function buildResultRows(items, body) {
     for (const item of items) {
         const r = byId.get(item.id);
         if (!r || !STATUSES.includes(r.status)) {
-            return { error: `"${item.label}" 항목을 확인해주세요.` };
+            return {
+                error: `"${item.label}" 항목을 확인해주세요.`,
+                code: 'hygiene_item_check',
+                params: { label: item.label },
+            };
         }
         // 사유는 '미흡 사유'다. 미흡이 아니면 버린다.
         // 화면에서는 미흡일 때만 입력칸이 보이므로, 사유를 적어둔 뒤 양호로 바꾸면
@@ -137,7 +138,11 @@ function buildResultRows(items, body) {
         const note = r.status === 'fail' ? text || null : null;
         // 미흡은 왜 미흡인지 남겨야 나중에 조치를 확인할 수 있다.
         if (r.status === 'fail' && !note) {
-            return { error: `"${item.label}"은(는) 미흡 사유를 적어주세요.` };
+            return {
+                error: `"${item.label}"은(는) 미흡 사유를 적어주세요.`,
+                code: 'hygiene_reason_required',
+                params: { label: item.label },
+            };
         }
         rows.push([item.id, item.label, item.category, item.sort_order, r.status, note]);
     }
@@ -178,13 +183,13 @@ async function loadActiveItems() {
 // 오늘치 제출. (check_date, slot)에 UNIQUE가 걸려 회차마다 한 건이다.
 router.post('/checks', async (req, res) => {
     const items = await loadActiveItems().catch(() => null);
-    if (!items) return res.status(500).json({ success: false, message: '항목을 불러오지 못했습니다.' });
+    if (!items) return fail(res, 500, 'items_load_failed', '항목을 불러오지 못했습니다.');
     if (items.length === 0) {
-        return res.status(400).json({ success: false, message: '점검 항목이 없습니다. 관리자에게 문의하세요.' });
+        return fail(res, 400, 'hygiene_no_items', '점검 항목이 없습니다. 관리자에게 문의하세요.');
     }
 
     const built = buildResultRows(items, req.body);
-    if ('error' in built) return res.status(400).json({ success: false, message: built.error });
+    if ('error' in built) return fail(res, 400, built.code, built.error, built.params);
     const memo =
         String(req.body.memo ?? '')
             .trim()
@@ -221,10 +226,10 @@ router.post('/checks', async (req, res) => {
         await conn.rollback();
         // 두 사람이 동시에 제출하면 UNIQUE가 막는다. 이미 있다고 알려주고 클라이언트가 다시 불러오게 한다.
         if (err && err.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ success: false, message: '이 회차 점검이 이미 제출되었습니다.' });
+            return fail(res, 409, 'hygiene_already_submitted', '이 회차 점검이 이미 제출되었습니다.');
         }
         console.error('[🔥 POST /api/hygiene/checks 에러]', err);
-        res.status(500).json({ success: false, message: '점검 제출에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'hygiene_submit_failed', '점검 제출에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     } finally {
         conn.release();
     }
@@ -274,10 +279,10 @@ function diffCheck(before, after, memoBefore, memoAfter, photos) {
 
 router.put('/checks/:id', async (req, res) => {
     const items = await loadActiveItems().catch(() => null);
-    if (!items) return res.status(500).json({ success: false, message: '항목을 불러오지 못했습니다.' });
+    if (!items) return fail(res, 500, 'items_load_failed', '항목을 불러오지 못했습니다.');
 
     const built = buildResultRows(items, req.body);
-    if ('error' in built) return res.status(400).json({ success: false, message: built.error });
+    if ('error' in built) return fail(res, 400, built.code, built.error, built.params);
     const memo =
         String(req.body.memo ?? '')
             .trim()
@@ -290,7 +295,7 @@ router.put('/checks/:id', async (req, res) => {
             [req.params.id],
         );
         if (!row) {
-            return res.status(403).json({ success: false, message: '오늘 점검만 수정할 수 있습니다.' });
+            return fail(res, 403, 'hygiene_edit_today_only', '오늘 점검만 수정할 수 있습니다.');
         }
 
         // 지우기 전에 이전 상태를 읽어 둔다. 지운 뒤에는 비교할 대상이 없다.
@@ -342,7 +347,7 @@ router.put('/checks/:id', async (req, res) => {
     } catch (/** @type {any} */ err) {
         await conn.rollback();
         console.error('[🔥 PUT /api/hygiene/checks/:id 에러]', err);
-        res.status(500).json({ success: false, message: '점검 수정에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'hygiene_edit_failed', '점검 수정에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     } finally {
         conn.release();
     }
@@ -367,15 +372,15 @@ const extOf = (/** @type {string} */ type) =>
 // 업로드할 자리를 잡고 서명 URL을 내준다.
 router.post('/uploads/sign', async (req, res) => {
     if (!r2.isConfigured) {
-        return res.status(503).json({ success: false, message: '사진 저장소가 설정되지 않았습니다.' });
+        return fail(res, 503, 'photo_storage_unset', '사진 저장소가 설정되지 않았습니다.');
     }
     const contentType = String(req.body.content_type ?? '');
     if (!ALLOWED_IMAGE_TYPES.includes(contentType)) {
-        return res.status(400).json({ success: false, message: '이미지 파일만 올릴 수 있습니다.' });
+        return fail(res, 400, 'image_only', '이미지 파일만 올릴 수 있습니다.');
     }
     const itemId = Number(req.body.item_id);
     if (!Number.isInteger(itemId)) {
-        return res.status(400).json({ success: false, message: '점검 항목이 지정되지 않았습니다.' });
+        return fail(res, 400, 'hygiene_item_missing', '점검 항목이 지정되지 않았습니다.');
     }
 
     // 키에 날짜를 넣어 나중에 사람이 보기 쉽게 한다. 파일명은 UUID라 충돌·추측이 불가능하다.
@@ -394,21 +399,22 @@ router.post('/uploads/sign', async (req, res) => {
         res.json({ success: true, photo_id: ins.insertId, upload_url: url });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 POST /api/hygiene/uploads/sign 에러]', err);
-        res.status(500).json({ success: false, message: '업로드 준비에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'upload_prepare_failed', '업로드 준비에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
 // 업로드가 끝났다는 보고. 실제로 올라왔는지 R2에 직접 확인한다.
 router.post('/uploads/:id/confirm', async (req, res) => {
-    if (!r2.isConfigured)
-        return res.status(503).json({ success: false, message: '사진 저장소가 설정되지 않았습니다.' });
+    if (!r2.isConfigured) return fail(res, 503, 'photo_storage_unset', '사진 저장소가 설정되지 않았습니다.');
     try {
         const [[photo]] = await pool.query('SELECT id, r2_key, uploaded_by FROM hygiene_check_photos WHERE id = ?', [
             req.params.id,
         ]);
-        if (!photo) return res.status(404).json({ success: false, message: '사진 정보를 찾을 수 없습니다.' });
+        if (!photo) return fail(res, 404, 'photo_info_not_found', '사진 정보를 찾을 수 없습니다.');
         if (photo.uploaded_by !== req.user.id) {
-            return res.status(403).json({ success: false, message: '본인이 올린 사진만 확인할 수 있습니다.' });
+            return fail(res, 403, 'photo_view_own_only', '본인이 올린 사진만 확인할 수 있습니다.');
         }
 
         // 크기·타입은 브라우저 말이 아니라 R2에서 읽는다.
@@ -423,10 +429,12 @@ router.post('/uploads/:id/confirm', async (req, res) => {
     } catch (/** @type {any} */ err) {
         // 업로드가 실제로는 실패한 경우 HeadObject가 404를 낸다.
         if (err?.name === 'NotFound' || err?.$metadata?.httpStatusCode === 404) {
-            return res.status(400).json({ success: false, message: '업로드가 완료되지 않았습니다.' });
+            return fail(res, 400, 'upload_incomplete', '업로드가 완료되지 않았습니다.');
         }
         console.error('[🔥 POST /api/hygiene/uploads/:id/confirm 에러]', err);
-        res.status(500).json({ success: false, message: '업로드 확인에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'upload_confirm_failed', '업로드 확인에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -442,8 +450,7 @@ router.post('/uploads/:id/confirm', async (req, res) => {
 // 어느 쪽이든 본인이 올린 사진만, 그리고 붙었다면 '오늘' 점검인 것만 건드릴 수 있다 —
 // 지난 기록의 사진을 지우는 건 감사 기록을 고치는 것이라 막는다.
 router.delete('/uploads/:id', async (req, res) => {
-    if (!r2.isConfigured)
-        return res.status(503).json({ success: false, message: '사진 저장소가 설정되지 않았습니다.' });
+    if (!r2.isConfigured) return fail(res, 503, 'photo_storage_unset', '사진 저장소가 설정되지 않았습니다.');
     try {
         const [[photo]] = await pool.query(
             `SELECT p.id, p.r2_key, p.uploaded_by, p.check_id, p.item_id, p.status,
@@ -453,12 +460,12 @@ router.delete('/uploads/:id', async (req, res) => {
              WHERE p.id = ?`,
             [req.params.id],
         );
-        if (!photo) return res.status(404).json({ success: false, message: '사진을 찾을 수 없습니다.' });
+        if (!photo) return fail(res, 404, 'photo_not_found', '사진을 찾을 수 없습니다.');
         if (photo.uploaded_by !== req.user.id) {
-            return res.status(403).json({ success: false, message: '본인이 올린 사진만 지울 수 있습니다.' });
+            return fail(res, 403, 'photo_delete_own_only', '본인이 올린 사진만 지울 수 있습니다.');
         }
         if (photo.check_id !== null && !photo.is_today) {
-            return res.status(403).json({ success: false, message: '오늘 점검의 사진만 지울 수 있습니다.' });
+            return fail(res, 403, 'photo_delete_today_only', '오늘 점검의 사진만 지울 수 있습니다.');
         }
 
         if (photo.check_id === null) {
@@ -520,7 +527,7 @@ router.delete('/uploads/:id', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 DELETE /api/hygiene/uploads/:id 에러]', err);
-        res.status(500).json({ success: false, message: '사진을 지우지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'photo_delete_failed', '사진을 지우지 못했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -529,8 +536,7 @@ router.delete('/uploads/:id', async (req, res) => {
  * 보관 기간이 지난 사진은 R2에서 이미 지워졌으므로 URL을 내주지 않고 만료로 알린다.
  */
 router.get('/photos/:id/url', async (req, res) => {
-    if (!r2.isConfigured)
-        return res.status(503).json({ success: false, message: '사진 저장소가 설정되지 않았습니다.' });
+    if (!r2.isConfigured) return fail(res, 503, 'photo_storage_unset', '사진 저장소가 설정되지 않았습니다.');
     try {
         const [[photo]] = await pool.query(
             `SELECT id, r2_key, status,
@@ -542,15 +548,15 @@ router.get('/photos/:id/url', async (req, res) => {
         // 'removed'도 내준다. 지운 사진을 관리자가 확인할 수 있어야 삭제 기록이 의미를 갖는다.
         // 아직 업로드가 끝나지 않은 'pending'은 R2에 파일이 없을 수 있어 제외한다.
         if (!photo || (photo.status !== 'ready' && photo.status !== 'removed')) {
-            return res.status(404).json({ success: false, message: '사진을 찾을 수 없습니다.' });
+            return fail(res, 404, 'photo_not_found', '사진을 찾을 수 없습니다.');
         }
         if (photo.age_days >= PHOTO_RETENTION_DAYS) {
-            return res.status(410).json({ success: false, message: '보관 기간(2년)이 지나 삭제된 사진입니다.' });
+            return fail(res, 410, 'photo_expired', '보관 기간(2년)이 지나 삭제된 사진입니다.');
         }
         res.json({ success: true, url: await r2.signDownload(photo.r2_key) });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/hygiene/photos/:id/url 에러]', err);
-        res.status(500).json({ success: false, message: '사진 주소를 만들지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'photo_url_failed', '사진 주소를 만들지 못했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 

@@ -4,6 +4,7 @@
 // DB 오류 시에는 fail-open(로그인 자체를 막지 않음)으로 동작합니다.
 const pool = require('../config/db');
 
+const { fail } = require('../utils/apiError');
 const WINDOW_SEC = 10 * 60; // 10분
 const MAX_FAILURES = 8; // 윈도우 내 최대 실패 허용치
 
@@ -29,10 +30,13 @@ const loginRateLimiter = async (req, res, next) => {
         );
         if (rows.length && rows[0]['failures'] >= MAX_FAILURES) {
             const waitMin = Math.max(1, Math.ceil(rows[0]['remaining_sec'] / 60));
-            return res.status(429).json({
-                success: false,
-                message: `로그인 시도가 너무 많습니다. 약 ${waitMin}분 후 다시 시도해주세요.`,
-            });
+            return fail(
+                res,
+                429,
+                'login_rate_limited',
+                `로그인 시도가 너무 많습니다. 약 ${waitMin}분 후 다시 시도해주세요.`,
+                { minutes: waitMin },
+            );
         }
     } catch (/** @type {any} */ err) {
         // DB 장애로 전 직원이 로그인 못 하는 사태를 막기 위해 통과시킨다.

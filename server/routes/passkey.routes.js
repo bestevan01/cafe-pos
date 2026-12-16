@@ -17,6 +17,7 @@ const {
 const JWT_SECRET = /** @type {string} */ (process.env.JWT_SECRET);
 const { RP_ID, FRONTEND_ORIGIN: EXPECTED_ORIGIN } = require('../config/frontend');
 
+const { fail } = require('../utils/apiError');
 // 제공자(AAGUID)를 알 수 없는 '기기 전용' 패스키(보안키 등) 폴백용: User-Agent로 기기/브라우저 추정.
 // ⚠️ iOS UA엔 'Mac OS X'가 들어있어 iPhone/iPad를 Mac보다 먼저, Edge/Chrome도 더 구체적인 것부터 검사한다.
 /** @param {string|undefined} userAgent */
@@ -72,9 +73,7 @@ router.get('/passkey/register-options', authenticateToken, async (req, res) => {
         res.json(options);
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 GET /api/passkey/register-options 에러] 대상 유저 ID: ${userId}`, err);
-        res.status(500).json({
-            success: false,
-            message: '패스키 등록 옵션 생성에 실패했습니다.',
+        fail(res, 500, 'passkey_reg_options_failed', '패스키 등록 옵션 생성에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -125,13 +124,11 @@ router.post('/passkey/register-verify', authenticateToken, async (req, res) => {
 
             res.json({ success: true });
         } else {
-            res.status(400).json({ success: false, message: '패스키 검증에 실패했습니다.' });
+            fail(res, 400, 'passkey_verify_failed', '패스키 검증에 실패했습니다.');
         }
     } catch (/** @type {any} */ error) {
         console.error(`[🔥 POST /api/passkey/register-verify 에러] 대상 유저 ID: ${userId}`, error);
-        res.status(500).json({
-            success: false,
-            message: '패스키 등록 검증 중 서버 오류가 발생했습니다.',
+        fail(res, 500, 'passkey_reg_verify_error', '패스키 등록 검증 중 서버 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(error),
         });
     }
@@ -148,9 +145,7 @@ router.get('/passkey/login-options', async (req, res) => {
         res.json(options);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/passkey/login-options 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '패스키 로그인 옵션 생성에 실패했습니다.',
+        fail(res, 500, 'passkey_login_options_failed', '패스키 로그인 옵션 생성에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -162,11 +157,12 @@ router.post('/passkey/login-verify', async (req, res) => {
     try {
         const [rows] = await pool.query('SELECT * FROM passkeys WHERE id = ?', [body.id]);
         if (rows.length === 0) {
-            return res.status(400).json({
-                success: false,
-                code: 'unknown_passkey',
-                message: '이 기기의 패스키가 등록되어 있지 않습니다. 비밀번호로 로그인한 뒤 내 정보에서 등록해주세요.',
-            });
+            return fail(
+                res,
+                400,
+                'unknown_passkey',
+                '이 기기의 패스키가 등록되어 있지 않습니다. 비밀번호로 로그인한 뒤 내 정보에서 등록해주세요.',
+            );
         }
 
         const passkey = rows[0];
@@ -195,7 +191,7 @@ router.post('/passkey/login-verify', async (req, res) => {
             ]);
 
             if (user.role === 'pending') {
-                return res.status(403).json({ success: false, message: '승인 대기 중입니다.' });
+                return fail(res, 403, 'pending_approval', '승인 대기 중입니다.');
             }
 
             const token = jwt.sign(
@@ -219,11 +215,7 @@ router.post('/passkey/login-verify', async (req, res) => {
                 language: languageOrDefault(user.language),
             });
         } else {
-            res.status(400).json({
-                success: false,
-                code: 'verify_failed',
-                message: '패스키 로그인 검증에 실패했습니다.',
-            });
+            fail(res, 400, 'verify_failed', '패스키 로그인 검증에 실패했습니다.');
         }
     } catch (/** @type {any} */ error) {
         // 챌린지가 만료됐거나 이미 쓰인 경우. expectedChallenge 콜백이 false를 반환하면
@@ -232,17 +224,10 @@ router.post('/passkey/login-verify', async (req, res) => {
         const stale = String(error?.message ?? '').includes('Custom challenge verifier returned false');
         if (stale) {
             console.warn('[⏱️ 패스키 로그인] 만료·소진된 챌린지로 시도됨 — 재시도하면 됩니다');
-            return res.status(400).json({
-                success: false,
-                code: 'challenge_expired',
-                message: '인증 시간이 만료되었습니다. 한 번 더 눌러주세요.',
-            });
+            return fail(res, 400, 'challenge_expired', '인증 시간이 만료되었습니다. 한 번 더 눌러주세요.');
         }
         console.error('[🔥 POST /api/passkey/login-verify 에러]', error);
-        res.status(400).json({
-            success: false,
-            code: 'verify_error',
-            message: '로그인 검증 중 오류가 발생했습니다.',
+        fail(res, 400, 'verify_error', '로그인 검증 중 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(error),
         });
     }
@@ -258,9 +243,7 @@ router.get('/passkeys', authenticateToken, async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 GET /api/passkeys 에러] 대상 유저 ID: ${userId}`, err);
-        res.status(500).json({
-            success: false,
-            message: '패스키 목록 조회에 실패했습니다.',
+        fail(res, 500, 'passkeys_load_failed', '패스키 목록 조회에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -270,7 +253,7 @@ router.patch('/passkeys/:id', authenticateToken, async (req, res) => {
     const { id } = req.params;
     const name = (req.body.device_name || '').trim();
     if (!name || name.length > 50) {
-        return res.status(400).json({ success: false, message: '이름은 1~50자로 입력해주세요.' });
+        return fail(res, 400, 'passkey_name_length', '이름은 1~50자로 입력해주세요.');
     }
     try {
         // 본인 소유의 패스키만 이름 변경 가능
@@ -280,14 +263,12 @@ router.patch('/passkeys/:id', authenticateToken, async (req, res) => {
             req.user.id,
         ]);
         if (result.affectedRows === 0) {
-            return res.status(404).json({ success: false, message: '패스키를 찾을 수 없습니다.' });
+            return fail(res, 404, 'passkey_not_found', '패스키를 찾을 수 없습니다.');
         }
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/passkeys/${id} 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '패스키 이름 변경에 실패했습니다.',
+        fail(res, 500, 'passkey_rename_failed', '패스키 이름 변경에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -299,14 +280,12 @@ router.delete('/passkeys/:id', authenticateToken, async (req, res) => {
         // 본인 소유의 패스키만 삭제 가능
         const [result] = await pool.query('DELETE FROM passkeys WHERE id = ? AND user_id = ?', [id, req.user.id]);
         if (result.affectedRows === 0) {
-            return res.status(404).json({ success: false, message: '삭제할 패스키를 찾을 수 없습니다.' });
+            return fail(res, 404, 'passkey_delete_not_found', '삭제할 패스키를 찾을 수 없습니다.');
         }
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/passkeys/${id} 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '패스키 삭제에 실패했습니다.',
+        fail(res, 500, 'passkey_delete_failed', '패스키 삭제에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }

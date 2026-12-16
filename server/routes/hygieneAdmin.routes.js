@@ -8,6 +8,7 @@ const { HYGIENE_CATEGORIES } = require('../utils/hygieneCategories');
 const { hygieneSlots, loadPlans, LEGACY_PLAN } = require('../utils/hygieneSlots');
 const { getSetting, setSetting } = require('../utils/storeSettings');
 
+const { fail } = require('../utils/apiError');
 // 위생 점검 관리자 API — 체크리스트 항목 편집. 이 라우터는 전부 관리자 전용.
 router.use(authenticateToken, requireAdmin);
 
@@ -33,13 +34,13 @@ router.get('/items', async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/hygiene/items 에러]', err);
-        res.status(500).json({ success: false, message: '항목을 불러오지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'items_load_failed', '항목을 불러오지 못했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
 router.post('/items', async (req, res) => {
     const label = clean(req.body.label, MAX_LABEL);
-    if (!label) return res.status(400).json({ success: false, message: '점검 문구를 입력하세요.' });
+    if (!label) return fail(res, 400, 'hygiene_label_required', '점검 문구를 입력하세요.');
     const category = normalizeCategory(req.body.category);
     try {
         // 새 항목은 항상 맨 뒤로. 순서를 비워두면 0이 몰려 정렬이 뒤섞인다.
@@ -52,7 +53,7 @@ router.post('/items', async (req, res) => {
         res.json({ success: true, id: result.insertId });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 POST /api/admin/hygiene/items 에러]', err);
-        res.status(500).json({ success: false, message: '항목 추가에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'item_add_failed', '항목 추가에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -63,7 +64,7 @@ router.patch('/items/:id', async (req, res) => {
 
     if (req.body.label !== undefined) {
         const label = clean(req.body.label, MAX_LABEL);
-        if (!label) return res.status(400).json({ success: false, message: '점검 문구를 입력하세요.' });
+        if (!label) return fail(res, 400, 'hygiene_label_required', '점검 문구를 입력하세요.');
         sets.push('label = ?');
         vals.push(label);
     }
@@ -75,21 +76,21 @@ router.patch('/items/:id', async (req, res) => {
         sets.push('is_active = ?');
         vals.push(req.body.is_active ? 1 : 0);
     }
-    if (sets.length === 0) return res.status(400).json({ success: false, message: '변경할 내용이 없습니다.' });
+    if (sets.length === 0) return fail(res, 400, 'nothing_to_change', '변경할 내용이 없습니다.');
 
     try {
         await pool.query(`UPDATE hygiene_items SET ${sets.join(', ')} WHERE id = ?`, [...vals, id]);
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 PATCH /api/admin/hygiene/items/:id 에러]', err);
-        res.status(500).json({ success: false, message: '항목 수정에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'item_update_failed', '항목 수정에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
 // 순서 일괄 저장. [id, id, ...] 순서대로 sort_order를 다시 매긴다.
 router.put('/items/order', async (req, res) => {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : null;
-    if (!ids || ids.length === 0) return res.status(400).json({ success: false, message: '순서 정보가 없습니다.' });
+    if (!ids || ids.length === 0) return fail(res, 400, 'order_missing', '순서 정보가 없습니다.');
 
     const conn = await pool.getConnection();
     try {
@@ -103,7 +104,7 @@ router.put('/items/order', async (req, res) => {
     } catch (/** @type {any} */ err) {
         await conn.rollback();
         console.error('[🔥 PUT /api/admin/hygiene/items/order 에러]', err);
-        res.status(500).json({ success: false, message: '순서 저장에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'order_save_failed', '순서 저장에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     } finally {
         conn.release();
     }
@@ -118,7 +119,7 @@ router.delete('/items/:id', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 DELETE /api/admin/hygiene/items/:id 에러]', err);
-        res.status(500).json({ success: false, message: '항목 삭제에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'item_delete_failed', '항목 삭제에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -222,9 +223,7 @@ router.get('/checks', async (req, res) => {
         });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/hygiene/checks 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '점검 기록을 불러오지 못했습니다.',
+        fail(res, 500, 'hygiene_records_load_failed', '점검 기록을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -239,7 +238,7 @@ router.get('/checks/:id', async (req, res) => {
              WHERE id = ?`,
             [req.params.id],
         );
-        if (!check) return res.status(404).json({ success: false, message: '해당 점검 기록이 없습니다.' });
+        if (!check) return fail(res, 404, 'hygiene_record_not_found', '해당 점검 기록이 없습니다.');
 
         // 수정 이력. 고친 사실이 남아야 감사 기록으로 의미가 있다.
         const [edits] = await pool.query(
@@ -283,9 +282,7 @@ router.get('/checks/:id', async (req, res) => {
         res.json({ ...check, results, photos });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/hygiene/checks/:id 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '점검 기록을 불러오지 못했습니다.',
+        fail(res, 500, 'hygiene_records_load_failed', '점검 기록을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -304,9 +301,7 @@ router.get('/guide', async (req, res) => {
         res.json((await getSetting('hygieneGuide')) ?? { value: '' });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/hygiene/guide 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '안내 문구를 불러오지 못했습니다.',
+        fail(res, 500, 'guide_load_failed', '안내 문구를 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -318,9 +313,7 @@ router.put('/guide', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 PUT /api/admin/hygiene/guide 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '안내 문구를 저장하지 못했습니다.',
+        fail(res, 500, 'guide_save_failed', '안내 문구를 저장하지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }

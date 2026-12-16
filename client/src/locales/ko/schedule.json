@@ -46,6 +46,7 @@
     "timeAria": "{{work}} 시각",
     "namePlaceholder": "이름 (선택, 예: 오픈 · 마감)",
     "nameAria": "회차 이름",
-    "add": "회차 추가"
+    "add": "회차 추가",
+    "everyDay": "매일"
   }
 }

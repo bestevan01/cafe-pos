@@ -4,6 +4,7 @@ import { socket } from '../utils/socket';
 import { useTheme } from '../hooks/useTheme';
 import { useNotification } from '../hooks/useNotification';
 import LanguageSubmenu from './LanguageSubmenu';
+import { apiErrorMessage } from '../i18n/apiError';
 
 /**
  * @typedef {object} AdminMenuActions
@@ -75,9 +76,14 @@ export default function AdminUserMenu({ showName = false }) {
             /** @param {any} res */ (res) => {
                 if (res?.success) notify(t('menu.forceReleaseDone'), { icon: '✅' });
                 else
-                    notify(t('menu.forceReleaseFailed', { message: res?.message || t('menu.unknownError') }), {
-                        icon: '⚠️',
-                    });
+                    notify(
+                        t('menu.forceReleaseFailed', {
+                            message: apiErrorMessage({ response: { data: res } }, t('menu.unknownError')),
+                        }),
+                        {
+                            icon: '⚠️',
+                        },
+                    );
             },
         );
     };

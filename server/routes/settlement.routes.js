@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
+const { fail } = require('../utils/apiError');
 router.get('/status', authenticateToken, async (req, res) => {
     try {
         const [todayRows] = await pool.query('SELECT * FROM cash_settlements WHERE date = CURDATE()');
@@ -18,9 +19,7 @@ router.get('/status', authenticateToken, async (req, res) => {
         }
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/settlement/status 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '시재 점검 상태를 확인하지 못했습니다.',
+        fail(res, 500, 'settlement_status_failed', '시재 점검 상태를 확인하지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -29,13 +28,13 @@ router.get('/status', authenticateToken, async (req, res) => {
 router.post('/open', authenticateToken, async (req, res) => {
     const amount = Number(req.body.amount);
     if (!Number.isFinite(amount) || amount < 0) {
-        return res.status(400).json({ success: false, message: '시재 금액이 올바르지 않습니다.' });
+        return fail(res, 400, 'opening_amount_invalid', '시재 금액이 올바르지 않습니다.');
     }
     try {
         // 1차 방어(앱 레벨): 오늘 이미 오픈했으면 거부 — 중복 레코드 생성 방지
         const [existing] = await pool.query('SELECT 1 FROM cash_settlements WHERE date = CURDATE() LIMIT 1');
         if (existing.length > 0) {
-            return res.status(409).json({ success: false, message: '오늘은 이미 오픈되었습니다.' });
+            return fail(res, 409, 'already_opened', '오늘은 이미 오픈되었습니다.');
         }
 
         await pool.query('INSERT INTO cash_settlements (date, opening_amount) VALUES (CURDATE(), ?)', [amount]);
@@ -44,12 +43,10 @@ router.post('/open', authenticateToken, async (req, res) => {
     } catch (/** @type {any} */ err) {
         // 2차 방어(DB 레벨): date에 UNIQUE 제약이 있으면 동시 오픈 경쟁도 여기서 차단됨
         if (err && err.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ success: false, message: '오늘은 이미 오픈되었습니다.' });
+            return fail(res, 409, 'already_opened', '오늘은 이미 오픈되었습니다.');
         }
         console.error('[🔥 POST /api/settlement/open 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '영업 시작(오픈) 처리에 실패했습니다.',
+        fail(res, 500, 'open_failed', '영업 시작(오픈) 처리에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -58,7 +55,7 @@ router.post('/open', authenticateToken, async (req, res) => {
 router.get('/calc', authenticateToken, async (req, res) => {
     try {
         const [settlement] = await pool.query('SELECT opening_amount FROM cash_settlements WHERE date = CURDATE()');
-        if (settlement.length === 0) return res.status(400).json({ message: '미오픈 상태' });
+        if (settlement.length === 0) return fail(res, 400, 'not_opened', '미오픈 상태');
 
         // 날짜는 DATE(created_at) = CURDATE()가 아니라 범위로 건다. 컬럼에 함수를 씌우면
         // idx_orders_created_at을 못 타고 orders 전체를 읽는다.
@@ -74,9 +71,7 @@ router.get('/calc', authenticateToken, async (req, res) => {
         res.json({ opening, sales: cashSales, expected: opening + cashSales });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/settlement/calc 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '마감 정산 금액을 계산하지 못했습니다.',
+        fail(res, 500, 'close_calc_failed', '마감 정산 금액을 계산하지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -89,17 +84,17 @@ router.post('/close', authenticateToken, async (req, res) => {
     // 기록되거나 진짜 차액이 가려진다. 장부는 서버가 세는 게 맞다.
     const closingAmount = Number(req.body.closingAmount);
     if (!Number.isFinite(closingAmount) || closingAmount < 0) {
-        return res.status(400).json({ success: false, message: '마감 시재 금액이 올바르지 않습니다.' });
+        return fail(res, 400, 'closing_amount_invalid', '마감 시재 금액이 올바르지 않습니다.');
     }
     try {
         const [rows] = await pool.query(
             'SELECT opening_amount, is_closed FROM cash_settlements WHERE date = CURDATE() LIMIT 1',
         );
         if (rows.length === 0) {
-            return res.status(400).json({ success: false, message: '오늘 오픈 기록이 없습니다. 먼저 오픈해주세요.' });
+            return fail(res, 400, 'open_first', '오늘 오픈 기록이 없습니다. 먼저 오픈해주세요.');
         }
         if (rows[0]['is_closed']) {
-            return res.status(409).json({ success: false, message: '오늘은 이미 마감되었습니다.' });
+            return fail(res, 409, 'already_closed', '오늘은 이미 마감되었습니다.');
         }
 
         // /calc와 같은 기준으로 센다. 두 곳이 다르면 화면과 장부가 어긋난다.
@@ -123,16 +118,14 @@ router.post('/close', authenticateToken, async (req, res) => {
             [closingAmount, salesCash, diff],
         );
         if (result.affectedRows === 0) {
-            return res.status(409).json({ success: false, message: '오늘은 이미 마감되었습니다.' });
+            return fail(res, 409, 'already_closed', '오늘은 이미 마감되었습니다.');
         }
         req.app.get('io').emit('settlement_updated');
         // 화면이 보여 준 값과 실제로 기록된 값이 다를 수 있으므로 결과를 돌려준다.
         res.json({ success: true, salesCash, diff });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 POST /api/settlement/close 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '영업 종료(마감) 처리에 실패했습니다.',
+        fail(res, 500, 'close_failed', '영업 종료(마감) 처리에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -144,9 +137,7 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/settlements 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '정산 내역을 불러오지 못했습니다.',
+        fail(res, 500, 'settlement_load_failed', '정산 내역을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }

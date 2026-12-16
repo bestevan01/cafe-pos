@@ -5,6 +5,7 @@ const { authenticateToken } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 const { listAlertTypes } = require('../utils/alerts');
 
+const { fail } = require('../utils/apiError');
 // '내가 받는 알림' 조회. 로그인한 사람이면 누구나 — 단, 자기 역할이 받는 알림만 보인다.
 //
 // 알림을 켜고 끄는 권한은 관리자에게 있다(매장 단위 설정). 근무자는 그 결과를 볼 수만 있다.
@@ -40,9 +41,7 @@ router.get('', async (req, res) => {
         );
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/alerts/mine 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '알림 정보를 불러오지 못했습니다.',
+        fail(res, 500, 'my_alerts_load_failed', '알림 정보를 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }

@@ -5,6 +5,7 @@ const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 const { listAlertTypes, fireAlert } = require('../utils/alerts');
 
+const { fail } = require('../utils/apiError');
 // 알림 시각 설정. 관리자 전용.
 // '무엇을 알릴지'는 코드가 정하고(utils/alerts.js 레지스트리), 여기서는 '몇 시에 켤지'만 다룬다.
 router.use(authenticateToken, requireAdmin);
@@ -24,9 +25,7 @@ router.get('', async (req, res) => {
         res.json({ types: listAlertTypes(), schedules: rows });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/alerts 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '알림 설정을 불러오지 못했습니다.',
+        fail(res, 500, 'alerts_load_failed', '알림 설정을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -37,14 +36,14 @@ router.post('', async (req, res) => {
     const runAt = asTime(req.body.run_at);
     const type = listAlertTypes().find((t) => t.key === key);
     if (!type) {
-        return res.status(400).json({ success: false, message: '알 수 없는 알림 종류입니다.' });
+        return fail(res, 400, 'alert_unknown', '알 수 없는 알림 종류입니다.');
     }
     // 재고 조사 알림처럼 다른 설정의 시각을 따라가는 알림은 여기서 시각을 늘리지 않는다.
     // 손으로 넣은 시각은 다음 동기화 때 지워져, 사용자에게는 설정이 사라진 것처럼 보인다.
     if (type.managed) {
-        return res.status(400).json({ success: false, message: '이 알림의 시각은 다른 설정을 따라갑니다.' });
+        return fail(res, 400, 'alert_time_managed', '이 알림의 시각은 다른 설정을 따라갑니다.');
     }
-    if (!runAt) return res.status(400).json({ success: false, message: '시각을 HH:MM으로 입력해주세요.' });
+    if (!runAt) return fail(res, 400, 'time_format', '시각을 HH:MM으로 입력해주세요.');
 
     try {
         // 오늘 이 시각이 이미 지났다면 오늘치는 보낸 것으로 표시해 둔다.
@@ -57,12 +56,10 @@ router.post('', async (req, res) => {
         res.json({ success: true, id: r.insertId });
     } catch (/** @type {any} */ err) {
         if (err && err.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ success: false, message: '이미 같은 시각이 등록돼 있습니다.' });
+            return fail(res, 409, 'time_duplicate', '이미 같은 시각이 등록돼 있습니다.');
         }
         console.error('[🔥 POST /api/admin/alerts 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '알림 시각을 추가하지 못했습니다.',
+        fail(res, 500, 'alert_time_add_failed', '알림 시각을 추가하지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -83,7 +80,9 @@ router.patch('/key/:key', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/admin/alerts/key/${req.params.key} 에러]`, err);
-        res.status(500).json({ success: false, message: '알림 설정을 바꾸지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'alert_update_failed', '알림 설정을 바꾸지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -100,7 +99,9 @@ router.patch('/:id', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/admin/alerts/${req.params.id} 에러]`, err);
-        res.status(500).json({ success: false, message: '알림 설정을 바꾸지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'alert_update_failed', '알림 설정을 바꾸지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -110,15 +111,15 @@ router.delete('/:id', async (req, res) => {
         // 사용자에게는 '지웠는데 되살아난' 것처럼 보인다. 끄려면 켜기/끄기를 쓴다.
         const [[row]] = await pool.query('SELECT alert_key FROM alert_schedules WHERE id = ?', [req.params.id]);
         if (row && listAlertTypes().find((t) => t.key === row.alert_key)?.managed) {
-            return res
-                .status(400)
-                .json({ success: false, message: '이 알림은 지울 수 없습니다. 끄기를 사용해주세요.' });
+            return fail(res, 400, 'alert_time_undeletable', '이 알림은 지울 수 없습니다. 끄기를 사용해주세요.');
         }
         await pool.query('DELETE FROM alert_schedules WHERE id = ?', [req.params.id]);
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/admin/alerts/${req.params.id} 에러]`, err);
-        res.status(500).json({ success: false, message: '알림 시각을 지우지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'alert_time_delete_failed', '알림 시각을 지우지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -127,12 +128,17 @@ router.delete('/:id', async (req, res) => {
 router.post('/:key/test', async (req, res) => {
     try {
         const socketId = String(req.body.socket_id ?? '');
-        if (!socketId) return res.status(400).json({ success: false, message: '연결 정보가 없습니다.' });
+        if (!socketId) return fail(res, 400, 'socket_missing', '연결 정보가 없습니다.');
         const result = await fireAlert(req.app.get('io'), req.params.key, { socketId });
-        res.json({ success: result.sent, message: result.reason ?? null, payload: result.payload ?? null });
+        res.json({
+            success: result.sent,
+            message: result.reason ?? null,
+            code: result.reasonCode ?? null,
+            payload: result.payload ?? null,
+        });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 POST /api/admin/alerts/${req.params.key}/test 에러]`, err);
-        res.status(500).json({ success: false, message: '알림을 보내보지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'alert_test_failed', '알림을 보내보지 못했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 

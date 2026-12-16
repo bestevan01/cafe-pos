@@ -198,7 +198,7 @@ module.exports = (io) => {
         // 소켓 ID와 무관하게 currentCashierId를 비운다. (관리자 전용)
         socket.on('force_release_cashier', (/** @type {any} */ ack) => {
             if (socket.data.user?.role !== 'admin') {
-                if (typeof ack === 'function') ack({ success: false, message: '관리자 권한이 필요합니다.' });
+                if (typeof ack === 'function') ack({ success: false, code: 'admin_required', message: '관리자 권한이 필요합니다.' });
                 return;
             }
             currentCashierId = null;

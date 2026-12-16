@@ -17,9 +17,10 @@
  * @param {string} code  snake_case. locales/{언어}/errors.json의 키와 같아야 한다
  * @param {string} message  한국어 기본 문장(폴백)
  * @param {Record<string, string|number>} [params]  문장 안의 {{값}}
+ * @param {Record<string, any>} [extra]  그대로 body에 합칠 값(예: { debug_info })
  */
-function fail(res, status, code, message, params) {
-    return res.status(status).json({ success: false, code, message, ...(params ? { params } : {}) });
+function fail(res, status, code, message, params, extra) {
+    return res.status(status).json({ success: false, code, message, ...(params ? { params } : {}), ...extra });
 }
 
 module.exports = { fail };

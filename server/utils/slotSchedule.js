@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../config/db');
 const debugInfo = require('./debugInfo');
+const { fail } = require('./apiError');
 
 /**
  * 하루 여러 번 하는 일의 '회차'. 재고 조사와 위생 점검이 함께 쓴다.
@@ -237,9 +238,7 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
             );
         } catch (/** @type {any} */ err) {
             console.error(`[🔥 GET ${what} 회차 에러]`, err);
-            res.status(500).json({
-                success: false,
-                message: '회차를 불러오지 못했습니다.',
+            fail(res, 500, 'slots_load_failed', '회차를 불러오지 못했습니다.', undefined, {
                 debug_info: debugInfo(err),
             });
         }
@@ -247,9 +246,9 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
 
     router.post('/', async (req, res) => {
         const runAt = asTime(req.body.run_at);
-        if (!runAt) return res.status(400).json({ success: false, message: '시각을 HH:MM으로 입력해주세요.' });
+        if (!runAt) return fail(res, 400, 'time_format', '시각을 HH:MM으로 입력해주세요.');
         const days = req.body.days === undefined ? ALL_DAYS : normalizeDays(req.body.days);
-        if (!days) return res.status(400).json({ success: false, message: '요일을 하나 이상 골라주세요.' });
+        if (!days) return fail(res, 400, 'days_required', '요일을 하나 이상 골라주세요.');
         const label =
             String(req.body.label ?? '')
                 .trim()
@@ -264,33 +263,33 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
             res.json({ success: true, slot_key: key });
         } catch (/** @type {any} */ err) {
             if (err && err.code === 'ER_DUP_ENTRY') {
-                return res.status(409).json({
-                    success: false,
-                    message: '이미 같은 시각의 회차가 있습니다. 그 회차의 요일을 고쳐주세요.',
-                });
+                return fail(
+                    res,
+                    409,
+                    'slot_duplicate',
+                    '이미 같은 시각의 회차가 있습니다. 그 회차의 요일을 고쳐주세요.',
+                );
             }
             console.error(`[🔥 POST ${what} 회차 에러]`, err);
-            res.status(500).json({
-                success: false,
-                message: '회차를 추가하지 못했습니다.',
-                debug_info: debugInfo(err),
-            });
+            fail(res, 500, 'slot_add_failed', '회차를 추가하지 못했습니다.', undefined, { debug_info: debugInfo(err) });
         }
     });
 
     router.patch('/:id', async (req, res) => {
         const days = normalizeDays(req.body.days);
-        if (!days) return res.status(400).json({ success: false, message: '요일을 하나 이상 골라주세요.' });
+        if (!days) return fail(res, 400, 'days_required', '요일을 하나 이상 골라주세요.');
         try {
             const [r] = await pool.query(`UPDATE ${table} SET days = ? WHERE id = ?`, [days, req.params.id]);
             if (r.affectedRows === 0) {
-                return res.status(404).json({ success: false, message: '회차를 찾을 수 없습니다.' });
+                return fail(res, 404, 'slot_not_found', '회차를 찾을 수 없습니다.');
             }
             await changed();
             res.json({ success: true });
         } catch (/** @type {any} */ err) {
             console.error(`[🔥 PATCH ${what} 회차 에러]`, err);
-            res.status(500).json({ success: false, message: '요일을 바꾸지 못했습니다.', debug_info: debugInfo(err) });
+            fail(res, 500, 'days_update_failed', '요일을 바꾸지 못했습니다.', undefined, {
+                debug_info: debugInfo(err),
+            });
         }
     });
 
@@ -300,14 +299,16 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
             // 마지막 하나는 지우지 못하게 한다 — 비면 fallback으로 돌아가 기록 방식이 갑자기 바뀐다.
             const [[left]] = await pool.query(`SELECT COUNT(*) AS n FROM ${table}`);
             if (left.n <= 1) {
-                return res.status(409).json({ success: false, message: '회차는 최소 하나는 있어야 합니다.' });
+                return fail(res, 409, 'slot_min_one', '회차는 최소 하나는 있어야 합니다.');
             }
             await pool.query(`DELETE FROM ${table} WHERE id = ?`, [req.params.id]);
             await changed();
             res.json({ success: true });
         } catch (/** @type {any} */ err) {
             console.error(`[🔥 DELETE ${what} 회차 에러]`, err);
-            res.status(500).json({ success: false, message: '회차를 지우지 못했습니다.', debug_info: debugInfo(err) });
+            fail(res, 500, 'slot_delete_failed', '회차를 지우지 못했습니다.', undefined, {
+                debug_info: debugInfo(err),
+            });
         }
     });
 

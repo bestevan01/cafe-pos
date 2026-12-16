@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
+const { fail } = require('../utils/apiError');
 router.get('/', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const [itemRows] = await pool.query(`SELECT menu_name,
@@ -53,9 +54,7 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
         });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/stats 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '통계 데이터를 집계하는 중 오류가 발생했습니다.',
+        fail(res, 500, 'stats_failed', '통계 데이터를 집계하는 중 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }

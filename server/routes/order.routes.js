@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const { authenticateToken } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
+const { fail } = require('../utils/apiError');
 router.post('', authenticateToken, async (req, res) => {
     const { items, force, paymentMethod, staff_name, applied_event_id } = req.body;
     const io = req.app.get('io');
@@ -99,7 +100,7 @@ router.post('', authenticateToken, async (req, res) => {
 
             if (eventRows.length === 0 || eventRows[0].is_active !== 1) {
                 await conn.rollback();
-                return res.json({ success: false, message: '유효하지 않거나 종료된 이벤트입니다.' });
+                return fail(res, 200, 'event_invalid', '유효하지 않거나 종료된 이벤트입니다.');
             }
             event = eventRows[0];
         }
@@ -123,20 +124,25 @@ router.post('', authenticateToken, async (req, res) => {
             const qty = parseInt(item.quantity, 10);
             if (!Number.isInteger(qty) || qty <= 0) {
                 await conn.rollback();
-                return res.json({ success: false, message: '주문 수량이 올바르지 않습니다.' });
+                return fail(res, 200, 'order_quantity_invalid', '주문 수량이 올바르지 않습니다.');
             }
 
             const baseUnit = resolveBaseUnitPrice(item.menu_name);
             if (baseUnit === 'no_shot') {
                 await conn.rollback();
-                return res.json({
-                    success: false,
-                    message: `샷을 추가할 수 없는 메뉴입니다: ${item.menu_name}. 화면을 새로고침한 뒤 다시 담아주세요.`,
-                });
+                return fail(
+                    res,
+                    200,
+                    'shot_not_allowed',
+                    `샷을 추가할 수 없는 메뉴입니다: ${item.menu_name}. 화면을 새로고침한 뒤 다시 담아주세요.`,
+                    { name: item.menu_name },
+                );
             }
             if (baseUnit === null) {
                 await conn.rollback();
-                return res.json({ success: false, message: `알 수 없는 메뉴입니다: ${item.menu_name}` });
+                return fail(res, 200, 'menu_unknown', `알 수 없는 메뉴입니다: ${item.menu_name}`, {
+                    name: item.menu_name,
+                });
             }
 
             // 이벤트 할인으로 태깅됐고 실제로 적용 가능한 경우에만 할인가 적용
@@ -170,10 +176,13 @@ router.post('', authenticateToken, async (req, res) => {
             event.current_used_count + eventQty > event.daily_limit
         ) {
             await conn.rollback();
-            return res.json({
-                success: false,
-                message: `해당 이벤트 한도를 초과했습니다. (오늘 남은 수량: ${event.daily_limit - event.current_used_count}잔)`,
-            });
+            return fail(
+                res,
+                200,
+                'event_limit',
+                `해당 이벤트 한도를 초과했습니다. (오늘 남은 수량: ${event.daily_limit - event.current_used_count}잔)`,
+                { remaining: event.daily_limit - event.current_used_count },
+            );
         }
 
         // 이벤트 사용량 차감 (오늘이면 누적, 날짜가 바뀌었으면 새로 시작)
@@ -263,11 +272,7 @@ router.post('', authenticateToken, async (req, res) => {
                 console.error(`[⚠️ DB 롤백 실패 (연결 끊김)]`, rollbackError.message);
             }
         }
-        res.status(500).json({
-            success: false,
-            message: '주문 처리에 실패했습니다.',
-            debug_info: debugInfo(error),
-        });
+        fail(res, 500, 'order_failed', '주문 처리에 실패했습니다.', undefined, { debug_info: debugInfo(error) });
     } finally {
         if (conn) conn.release();
     }
@@ -279,9 +284,7 @@ router.get('', authenticateToken, async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ error) {
         console.error('[🔥 GET /api/orders 에러]', error);
-        res.status(500).json({
-            success: false,
-            message: '주문 목록을 불러오지 못했습니다.',
+        fail(res, 500, 'orders_load_failed', '주문 목록을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(error),
         });
     }
@@ -301,9 +304,7 @@ router.patch('/:display_id/deliver', authenticateToken, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/orders/${display_id}/deliver 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '주문 전달 처리에 실패했습니다.',
+        fail(res, 500, 'order_deliver_failed', '주문 전달 처리에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -325,9 +326,7 @@ router.patch('/:display_id/complete', authenticateToken, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/orders/${display_id}/complete 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '주문 완료 처리에 실패했습니다.',
+        fail(res, 500, 'order_complete_failed', '주문 완료 처리에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -351,11 +350,7 @@ router.patch('/:display_id/pay', authenticateToken, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/orders/${display_id}/pay 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '결제 처리에 실패했습니다.',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'payment_failed', '결제 처리에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -369,11 +364,11 @@ router.patch('/items/:id/made', authenticateToken, async (req, res) => {
     try {
         const [[row]] = await pool.query('SELECT display_id, is_completed FROM orders WHERE id = ? LIMIT 1', [id]);
         if (!row) {
-            return res.status(404).json({ success: false, message: '주문 항목을 찾을 수 없습니다.' });
+            return fail(res, 404, 'order_item_not_found', '주문 항목을 찾을 수 없습니다.');
         }
         // 이미 끝난 주문은 주방 목록에 없다. 뒤늦게 도착한 체크로 지난 기록을 건드리지 않는다.
         if (row.is_completed === 1) {
-            return res.status(409).json({ success: false, message: '이미 조리가 완료된 주문입니다.' });
+            return fail(res, 409, 'order_already_cooked', '이미 조리가 완료된 주문입니다.');
         }
 
         await pool.query('UPDATE orders SET is_made = ? WHERE id = ?', [made, id]);
@@ -381,11 +376,7 @@ router.patch('/items/:id/made', authenticateToken, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/orders/items/${id}/made 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '조리 체크에 실패했습니다.',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'cook_check_failed', '조리 체크에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -399,9 +390,7 @@ router.patch('/:display_id/complete_kitchen', authenticateToken, async (req, res
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/orders/${display_id}/complete_kitchen 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '주방 조리 완료 처리에 실패했습니다.',
+        fail(res, 500, 'kitchen_complete_failed', '주방 조리 완료 처리에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -445,11 +434,7 @@ router.delete('/:display_id', authenticateToken, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/orders/${display_id} 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '주문 취소에 실패했습니다.',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'order_cancel_failed', '주문 취소에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 

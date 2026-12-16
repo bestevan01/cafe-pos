@@ -8,6 +8,7 @@ const { latestStatus, evaluate } = require('../services/inventoryStatus');
 const { setSetting, getScaleMax } = require('../utils/storeSettings');
 const { inventorySlots } = require('../utils/inventorySlots');
 
+const { fail } = require('../utils/apiError');
 // 재고 조사 기록 조회. 관리자 전용.
 router.use(authenticateToken, requireAdmin);
 
@@ -28,9 +29,7 @@ router.get('/latest', async (req, res) => {
         res.json({ count: status.count, rows: status.rows, low_count: status.low.length });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/inventory/latest 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '재고 현황을 불러오지 못했습니다.',
+        fail(res, 500, 'inventory_status_failed', '재고 현황을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -88,9 +87,7 @@ router.get('/counts', async (req, res) => {
         });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/inventory/counts 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '재고 조사 기록을 불러오지 못했습니다.',
+        fail(res, 500, 'count_history_failed', '재고 조사 기록을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -106,23 +103,25 @@ router.get('/settings', async (req, res) => {
         res.json({ scale_max_g: await getScaleMax() });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/inventory/settings 에러]', err);
-        res.status(500).json({ success: false, message: '설정을 불러오지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'settings_load_failed', '설정을 불러오지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
 router.put('/settings', async (req, res) => {
     const v = Number(req.body.scale_max_g);
     if (!Number.isInteger(v) || v < 100 || v > 100000) {
-        return res
-            .status(400)
-            .json({ success: false, message: '저울 최대 무게는 100~100000g 사이 정수로 입력해주세요.' });
+        return fail(res, 400, 'scale_max_invalid', '저울 최대 무게는 100~100000g 사이 정수로 입력해주세요.');
     }
     try {
         await setSetting('scaleMaxG', String(v), req.user.name);
         res.json({ success: true, scale_max_g: v });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 PUT /api/admin/inventory/settings 에러]', err);
-        res.status(500).json({ success: false, message: '설정을 저장하지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'settings_save_failed', '설정을 저장하지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -150,14 +149,16 @@ router.get('/items', async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/inventory/items 에러]', err);
-        res.status(500).json({ success: false, message: '품목을 불러오지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'inventory_items_load_failed', '품목을 불러오지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
 /**
  * 고칠 값을 검증해 수정 목록으로 만든다.
  * @param {any} body
- * @returns {{error: string}|{fields: string[], values: any[]}}
+ * @returns {{error: string, code: string, params?: Record<string, string>}|{fields: string[], values: any[]}}
  */
 function buildItemUpdate(body) {
     /** @type {string[]} */
@@ -167,12 +168,13 @@ function buildItemUpdate(body) {
 
     if (body.name !== undefined) {
         const name = String(body.name).trim().slice(0, 100);
-        if (!name) return { error: '품목 이름을 입력해주세요.' };
+        if (!name) return { error: '품목 이름을 입력해주세요.', code: 'item_name_required' };
         fields.push('name = ?');
         values.push(name);
     }
     if (body.measure_mode !== undefined) {
-        if (!MEASURE_MODES.includes(body.measure_mode)) return { error: '세는 방법이 올바르지 않습니다.' };
+        if (!MEASURE_MODES.includes(body.measure_mode))
+            return { error: '세는 방법이 올바르지 않습니다.', code: 'measure_mode_invalid' };
         fields.push('measure_mode = ?');
         values.push(body.measure_mode);
     }
@@ -180,7 +182,7 @@ function buildItemUpdate(body) {
     for (const key of ['count_unit', 'base_unit', 'container_unit']) {
         if (body[key] === undefined) continue;
         const v = String(body[key]).trim().slice(0, 10);
-        if (!v) return { error: '단위를 입력해주세요.' };
+        if (!v) return { error: '단위를 입력해주세요.', code: 'unit_required' };
         fields.push(`${key} = ?`);
         values.push(v);
     }
@@ -189,14 +191,14 @@ function buildItemUpdate(body) {
         values.push(body.is_active ? 1 : 0);
     }
     // 비우면 NULL(기준 없음)로 둔다. 통 무게와 주문 기준은 '아직 모른다'가 정상 상태다.
-    /** @type {[string, (v: number) => boolean, string][]} */
+    /** @type {[string, (v: number) => boolean, string, string][]} */
     const numbers = [
-        ['count_per_pack', (v) => v > 0, '한 팩의 양은 0보다 커야 합니다.'],
-        ['tare_g', (v) => v >= 0, '통 무게는 0 이상이어야 합니다.'],
-        ['low_threshold', (v) => v >= 0, '주문 기준은 0 이상이어야 합니다.'],
-        ['sort_order', (v) => Number.isInteger(v), '표시 순서는 정수여야 합니다.'],
+        ['count_per_pack', (v) => v > 0, '한 팩의 양은 0보다 커야 합니다.', 'pack_size_positive'],
+        ['tare_g', (v) => v >= 0, '통 무게는 0 이상이어야 합니다.', 'tare_nonneg'],
+        ['low_threshold', (v) => v >= 0, '주문 기준은 0 이상이어야 합니다.', 'threshold_nonneg'],
+        ['sort_order', (v) => Number.isInteger(v), '표시 순서는 정수여야 합니다.', 'sort_order_integer'],
     ];
-    for (const [key, ok, message] of numbers) {
+    for (const [key, ok, message, code] of numbers) {
         if (body[key] === undefined) continue;
         // 비우면 '모른다/일정하지 않다'는 뜻으로 받는다.
         // count_per_pack도 비울 수 있다 — 빨대처럼 한 봉에 든 개수가 100개일 때도 200개일 때도
@@ -207,7 +209,7 @@ function buildItemUpdate(body) {
             continue;
         }
         const v = Number(body[key]);
-        if (!Number.isFinite(v) || !ok(v)) return { error: message };
+        if (!Number.isFinite(v) || !ok(v)) return { error: message, code };
         fields.push(`${key} = ?`);
         values.push(v);
     }
@@ -216,9 +218,9 @@ function buildItemUpdate(body) {
 
 router.post('/items', async (req, res) => {
     const built = buildItemUpdate(req.body);
-    if ('error' in built) return res.status(400).json({ success: false, message: built.error });
+    if ('error' in built) return fail(res, 400, built.code, built.error, built.params);
     if (!String(req.body.name ?? '').trim()) {
-        return res.status(400).json({ success: false, message: '품목 이름을 입력해주세요.' });
+        return fail(res, 400, 'item_name_required', '품목 이름을 입력해주세요.');
     }
     try {
         const [[max]] = await pool.query('SELECT COALESCE(MAX(sort_order), 0) AS n FROM inventory_items');
@@ -235,13 +237,15 @@ router.post('/items', async (req, res) => {
         res.json({ success: true, id: r.insertId });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 POST /api/admin/inventory/items 에러]', err);
-        res.status(500).json({ success: false, message: '품목을 추가하지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'inventory_item_add_failed', '품목을 추가하지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
 router.patch('/items/:id', async (req, res) => {
     const built = buildItemUpdate(req.body);
-    if ('error' in built) return res.status(400).json({ success: false, message: built.error });
+    if ('error' in built) return fail(res, 400, built.code, built.error, built.params);
     if (built.fields.length === 0) return res.json({ success: true });
     try {
         await pool.query(`UPDATE inventory_items SET ${built.fields.join(', ')} WHERE id = ?`, [
@@ -251,7 +255,9 @@ router.patch('/items/:id', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/admin/inventory/items/${req.params.id} 에러]`, err);
-        res.status(500).json({ success: false, message: '품목을 수정하지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'inventory_item_update_failed', '품목을 수정하지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -266,9 +272,7 @@ router.get('/units', async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/inventory/units 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '단위 목록을 불러오지 못했습니다.',
+        fail(res, 500, 'units_load_failed', '단위 목록을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -278,17 +282,17 @@ router.post('/units', async (req, res) => {
     const name = String(req.body.name ?? '')
         .trim()
         .slice(0, 10);
-    if (!name) return res.status(400).json({ success: false, message: '단위 이름을 입력해주세요.' });
+    if (!name) return fail(res, 400, 'unit_name_required', '단위 이름을 입력해주세요.');
     try {
         const [[max]] = await pool.query('SELECT COALESCE(MAX(sort_order), 0) AS n FROM inventory_units');
         const [r] = await pool.query('INSERT INTO inventory_units (name, sort_order) VALUES (?, ?)', [name, max.n + 1]);
         res.json({ success: true, id: r.insertId });
     } catch (/** @type {any} */ err) {
         if (err && err.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ success: false, message: '이미 있는 단위입니다.' });
+            return fail(res, 409, 'unit_exists', '이미 있는 단위입니다.');
         }
         console.error('[🔥 POST /api/admin/inventory/units 에러]', err);
-        res.status(500).json({ success: false, message: '단위를 추가하지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'unit_add_failed', '단위를 추가하지 못했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -296,22 +300,25 @@ router.post('/units', async (req, res) => {
 router.delete('/units/:id', async (req, res) => {
     try {
         const [[unit]] = await pool.query('SELECT name FROM inventory_units WHERE id = ?', [req.params.id]);
-        if (!unit) return res.status(404).json({ success: false, message: '단위를 찾을 수 없습니다.' });
+        if (!unit) return fail(res, 404, 'unit_not_found', '단위를 찾을 수 없습니다.');
 
         const [[used]] = await pool.query('SELECT COUNT(*) AS n FROM inventory_items WHERE count_unit = ?', [
             unit.name,
         ]);
         if (used.n > 0) {
-            return res.status(409).json({
-                success: false,
-                message: `"${unit.name}"을(를) 쓰는 품목이 ${used.n}개 있습니다. 먼저 품목의 단위를 바꿔주세요.`,
-            });
+            return fail(
+                res,
+                409,
+                'unit_in_use',
+                `"${unit.name}"을(를) 쓰는 품목이 ${used.n}개 있습니다. 먼저 품목의 단위를 바꿔주세요.`,
+                { name: unit.name, count: used.n },
+            );
         }
         await pool.query('DELETE FROM inventory_units WHERE id = ?', [req.params.id]);
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 DELETE /api/admin/inventory/units/:id 에러]', err);
-        res.status(500).json({ success: false, message: '단위를 지우지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'unit_delete_failed', '단위를 지우지 못했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -322,7 +329,7 @@ router.delete('/units/:id', async (req, res) => {
 // 위아래로 오가며 찾게 된다. 위생 점검 체크리스트와 같은 방식.
 router.put('/items/order', async (req, res) => {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : null;
-    if (!ids || ids.length === 0) return res.status(400).json({ success: false, message: '순서 정보가 없습니다.' });
+    if (!ids || ids.length === 0) return fail(res, 400, 'order_missing', '순서 정보가 없습니다.');
 
     const conn = await pool.getConnection();
     try {
@@ -336,7 +343,7 @@ router.put('/items/order', async (req, res) => {
     } catch (/** @type {any} */ err) {
         await conn.rollback();
         console.error('[🔥 PUT /api/admin/inventory/items/order 에러]', err);
-        res.status(500).json({ success: false, message: '순서 저장에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'order_save_failed', '순서 저장에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     } finally {
         conn.release();
     }

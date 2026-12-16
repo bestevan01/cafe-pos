@@ -4,6 +4,7 @@ import { useEmptyAfterExit } from '../../hooks/useEmptyAfterExit';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
+import { apiErrorMessage } from '../../i18n/apiError';
 import { formatWon } from '../../i18n/format';
 import { buildOrderItemName, displayOrderItemName, hasShots } from '../../utils/orderItemName';
 import { socket, onResync } from '../../utils/socket';
@@ -571,7 +572,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                 setExpandedShots({}); // 주문 후 샷 패널 모두 접힌 상태로 초기화
                 setSelectedEventId(null);
             } else if (res.data.message) {
-                notify(res.data.message, { icon: '⚠️' });
+                notify(apiErrorMessage({ response: res }), { icon: '⚠️' });
                 await fetchActiveEvents();
             } else if (res.data.isDuplicate) {
                 if (

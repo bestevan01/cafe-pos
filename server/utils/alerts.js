@@ -157,20 +157,20 @@ async function findDue() {
  * @param {{scheduleId?: number, runAt?: string, socketId?: string, endpoint?: string, dedupeKey?: string}} [opts]
  *        socketId/endpoint를 주면 그 사람에게만 보낸다(테스트용).
  *        dedupeKey를 주면 직전에 보낸 것과 같을 때 건너뛴다.
- * @returns {Promise<{sent: boolean, reason?: string, payload?: any, push?: {sent: number, removed: number, skipped?: string}, away?: {pushed: number, queued: number}}>}
+ * @returns {Promise<{sent: boolean, reason?: string, reasonCode?: string, payload?: any, push?: {sent: number, removed: number, skipped?: string}, away?: {pushed: number, queued: number}}>}
  *          push는 웹 푸시로 몇 건 나갔는지(탭이 닫힌 사람 몫). 소켓 몫은 따로 세지 않는다.
  *          away는 연결이 끊긴 근무자에게 푸시로 간 건수와, 다시 연결될 때 전하려고 남긴 인원.
  */
 async function fireAlert(io, key, opts = {}) {
     const def = registry.get(key);
-    if (!def) return { sent: false, reason: '등록되지 않은 알림입니다.' };
+    if (!def) return { sent: false, reason: '등록되지 않은 알림입니다.', reasonCode: 'alert_not_registered' };
 
     if (opts.dedupeKey && lastSignature.get(key) === opts.dedupeKey) {
-        return { sent: false, reason: '직전과 같은 내용이라 건너뜁니다.' };
+        return { sent: false, reason: '직전과 같은 내용이라 건너뜁니다.', reasonCode: 'alert_duplicate' };
     }
 
     const built = await def.build({ runAt: opts.runAt });
-    if (!built) return { sent: false, reason: '알릴 내용이 없습니다.' };
+    if (!built) return { sent: false, reason: '알릴 내용이 없습니다.', reasonCode: 'alert_nothing' };
     if (opts.dedupeKey) lastSignature.set(key, opts.dedupeKey);
 
     const payload = {

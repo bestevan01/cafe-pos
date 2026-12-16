@@ -52,16 +52,16 @@ router.post('/register', async (req, res) => {
     const language = parseLanguage(req.body.language) ?? 'ko';
     try {
         if (!username) {
-            return res.status(400).json({ success: false, message: '아이디를 입력해주세요.' });
+            return fail(res, 400, 'username_required', '아이디를 입력해주세요.');
         }
         if (!isStrongPassword(password)) {
-            return res.status(400).json({ success: false, message: PASSWORD_POLICY_MESSAGE });
+            return fail(res, 400, 'password_policy', PASSWORD_POLICY_MESSAGE);
         }
         // 이 규칙 전에 대문자로 가입한 아이디가 남아 있을 수 있어 LOWER()로 비교한다.
         // UNIQUE 제약은 운영(utf8mb4_bin)에서 'Admin'과 'admin'을 다른 값으로 본다.
         const [taken] = await pool.query('SELECT 1 FROM users WHERE LOWER(username) = ? LIMIT 1', [username]);
         if (taken.length > 0) {
-            return res.status(409).json({ success: false, message: '이미 사용 중인 아이디입니다.' });
+            return fail(res, 409, 'username_taken', '이미 사용 중인 아이디입니다.');
         }
         const hashedPassword = await bcrypt.hash(password, 10);
         await pool.query('INSERT INTO users (username, password, name, role, language) VALUES (?, ?, ?, ?, ?)', [
@@ -74,11 +74,7 @@ router.post('/register', async (req, res) => {
         res.json({ success: true, message: '가입 신청 완료 (관리자에게 가입 승인을 요청하세요.)' });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 POST /api/register 에러] 시도 아이디: ${username}`, err);
-        res.status(500).json({
-            success: false,
-            message: '중복 아이디 또는 오류 발생',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'register_failed', '중복 아이디 또는 오류 발생', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -95,13 +91,13 @@ router.post('/login', loginRateLimiter, async (req, res) => {
 
         if (users.length === 0 || !(await bcrypt.compare(password, users[0].password))) {
             await recordLoginFailure(req.loginKey ?? 'unknown');
-            return res.status(401).json({ success: false, message: '아이디 혹은 비밀번호가 일치하지 않습니다.' });
+            return fail(res, 401, 'login_mismatch', '아이디 혹은 비밀번호가 일치하지 않습니다.');
         }
 
         await recordLoginSuccess(req.loginKey ?? 'unknown'); // 비밀번호 일치 → 실패 카운터 초기화
         const user = users[0];
         if (user.role === 'pending') {
-            return res.status(403).json({ success: false, message: '승인 대기 중입니다.' });
+            return fail(res, 403, 'pending_approval', '승인 대기 중입니다.');
         }
 
         const token = jwt.sign({ id: user.id, username: user.username, role: user.role, name: user.name }, JWT_SECRET, {
@@ -121,11 +117,7 @@ router.post('/login', loginRateLimiter, async (req, res) => {
         });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 POST /api/login 에러] 시도 아이디: ${username}`, err);
-        res.status(500).json({
-            success: false,
-            message: '서버 에러',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'server_error', '서버 에러', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -182,7 +174,7 @@ router.patch('/users/:id/password', authenticateToken, async (req, res) => {
 
     try {
         if (!isStrongPassword(newPassword)) {
-            return res.status(400).json({ success: false, message: PASSWORD_POLICY_MESSAGE });
+            return fail(res, 400, 'password_policy', PASSWORD_POLICY_MESSAGE);
         }
 
         const hashedNewPassword = await bcrypt.hash(newPassword, 10);
@@ -195,11 +187,7 @@ router.patch('/users/:id/password', authenticateToken, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/users/${id}/password 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '서버 에러',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'server_error', '서버 에러', undefined, { debug_info: debugInfo(err) });
     }
 });
 
@@ -215,9 +203,7 @@ router.get('/admin/users', authenticateToken, requireAdmin, async (req, res) => 
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/users 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '유저 목록을 불러오지 못했습니다.',
+        fail(res, 500, 'users_load_failed', '유저 목록을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -232,7 +218,7 @@ router.post('/admin/users/:id/reset-password', authenticateToken, requireAdmin, 
     try {
         const [target] = await pool.query('SELECT username, name FROM users WHERE id = ?', [id]);
         if (target.length === 0) {
-            return res.status(404).json({ success: false, message: '해당 직원을 찾을 수 없습니다.' });
+            return fail(res, 404, 'staff_not_found', '해당 직원을 찾을 수 없습니다.');
         }
 
         const tempPassword = generateTempPassword();
@@ -246,9 +232,7 @@ router.post('/admin/users/:id/reset-password', authenticateToken, requireAdmin, 
         res.json({ success: true, tempPassword, name: target[0]['name'], username: target[0]['username'] });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 POST /api/admin/users/${id}/reset-password 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '비밀번호 초기화에 실패했습니다.',
+        fail(res, 500, 'password_reset_failed', '비밀번호 초기화에 실패했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -258,18 +242,17 @@ router.patch('/admin/users/:id/role', authenticateToken, requireAdmin, async (re
     const { id } = req.params;
     const { role } = req.body;
     if (!VALID_ROLES.includes(role)) {
-        return res.status(400).json({ success: false, message: '유효하지 않은 권한 값입니다.' });
+        return fail(res, 400, 'role_invalid', '유효하지 않은 권한 값입니다.');
     }
     try {
         // 마지막 관리자를 강등하면 관리자 접근이 영구 차단되므로 막는다.
         if (role !== 'admin') {
             const [target] = await pool.query('SELECT role FROM users WHERE id = ?', [id]);
-            if (target.length === 0)
-                return res.status(404).json({ success: false, message: '유저를 찾을 수 없습니다.' });
+            if (target.length === 0) return fail(res, 404, 'user_not_found', '유저를 찾을 수 없습니다.');
             if (target[0]['role'] === 'admin') {
                 const [adminRows] = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin'");
                 if (Number(adminRows[0]['cnt']) <= 1) {
-                    return res.status(400).json({ success: false, message: '마지막 관리자는 강등할 수 없습니다.' });
+                    return fail(res, 400, 'last_admin_demote', '마지막 관리자는 강등할 수 없습니다.');
                 }
             }
         }
@@ -280,27 +263,23 @@ router.patch('/admin/users/:id/role', authenticateToken, requireAdmin, async (re
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/admin/users/${id}/role 에러] 변경 시도 역할: ${role}`, err);
-        res.status(500).json({
-            success: false,
-            message: '권한 변경에 실패했습니다.',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'role_change_failed', '권한 변경에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 
 router.delete('/admin/users/:id', authenticateToken, requireAdmin, async (req, res) => {
     const { id } = req.params;
     if (String(id) === String(req.user.id)) {
-        return res.status(400).json({ success: false, message: '자기 자신의 계정은 삭제할 수 없습니다.' });
+        return fail(res, 400, 'cannot_delete_self', '자기 자신의 계정은 삭제할 수 없습니다.');
     }
     try {
         // 마지막 관리자 삭제로 관리자 접근이 영구 차단되는 것을 막는다.
         const [target] = await pool.query('SELECT role FROM users WHERE id = ?', [id]);
-        if (target.length === 0) return res.status(404).json({ success: false, message: '유저를 찾을 수 없습니다.' });
+        if (target.length === 0) return fail(res, 404, 'user_not_found', '유저를 찾을 수 없습니다.');
         if (target[0]['role'] === 'admin') {
             const [adminRows] = await pool.query("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin'");
             if (Number(adminRows[0]['cnt']) <= 1) {
-                return res.status(400).json({ success: false, message: '마지막 관리자는 삭제할 수 없습니다.' });
+                return fail(res, 400, 'last_admin_delete', '마지막 관리자는 삭제할 수 없습니다.');
             }
         }
         await pool.query('DELETE FROM users WHERE id = ?', [id]);
@@ -308,11 +287,7 @@ router.delete('/admin/users/:id', authenticateToken, requireAdmin, async (req, r
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/admin/users/${id} 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '계정 삭제 실패',
-            debug_info: debugInfo(err),
-        });
+        fail(res, 500, 'account_delete_failed', '계정 삭제 실패', undefined, { debug_info: debugInfo(err) });
     }
 });
 

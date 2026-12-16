@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
+const { fail } = require('../utils/apiError');
 router.get('', authenticateToken, async (req, res) => {
     try {
         // 관리자가 메뉴 관리에서 정한 순서. 캐셔 화면도 이 목록을 그대로 그리므로
@@ -14,9 +15,7 @@ router.get('', authenticateToken, async (req, res) => {
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/menu 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '메뉴 목록을 불러오는 중 오류가 발생했습니다.',
+        fail(res, 500, 'menu_load_failed', '메뉴 목록을 불러오는 중 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -25,7 +24,7 @@ router.get('', authenticateToken, async (req, res) => {
 router.post('', authenticateToken, requireAdmin, async (req, res) => {
     const { name, price, type } = req.body;
     if (!name || !Number.isFinite(Number(price)) || Number(price) < 0) {
-        return res.status(400).json({ success: false, message: '메뉴 이름과 가격(0 이상)을 올바르게 입력해주세요.' });
+        return fail(res, 400, 'menu_input_invalid', '메뉴 이름과 가격(0 이상)을 올바르게 입력해주세요.');
     }
     try {
         // 새 메뉴는 항상 맨 뒤로. DEFAULT 0을 그대로 두면 순서를 정해 둔 매장에서
@@ -42,9 +41,7 @@ router.post('', authenticateToken, requireAdmin, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 POST /api/menu 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '메뉴 추가 중 오류가 발생했습니다.',
+        fail(res, 500, 'menu_add_failed', '메뉴 추가 중 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -62,7 +59,7 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
     }
     if (price !== undefined) {
         if (!Number.isFinite(Number(price)) || Number(price) < 0) {
-            return res.status(400).json({ success: false, message: '가격은 0 이상의 숫자여야 합니다.' });
+            return fail(res, 400, 'price_invalid', '가격은 0 이상의 숫자여야 합니다.');
         }
         fields.push('price = ?');
         values.push(price);
@@ -91,9 +88,7 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/menu/${id} 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '메뉴 수정 중 오류가 발생했습니다.',
+        fail(res, 500, 'menu_update_failed', '메뉴 수정 중 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -104,7 +99,7 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
 // 나중에 생기면 'order'가 id 자리로 잡혀 조용히 엉뚱한 핸들러로 간다.
 router.put('/order', authenticateToken, requireAdmin, async (req, res) => {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : null;
-    if (!ids || ids.length === 0) return res.status(400).json({ success: false, message: '순서 정보가 없습니다.' });
+    if (!ids || ids.length === 0) return fail(res, 400, 'order_missing', '순서 정보가 없습니다.');
 
     const conn = await pool.getConnection();
     try {
@@ -119,9 +114,7 @@ router.put('/order', authenticateToken, requireAdmin, async (req, res) => {
     } catch (/** @type {any} */ err) {
         await conn.rollback();
         console.error('[🔥 PUT /api/menu/order 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '순서 저장 중 오류가 발생했습니다.',
+        fail(res, 500, 'menu_order_save_failed', '순서 저장 중 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     } finally {
@@ -137,9 +130,7 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/menu/${id} 에러]`, err);
-        res.status(500).json({
-            success: false,
-            message: '메뉴 삭제 중 오류가 발생했습니다.',
+        fail(res, 500, 'menu_delete_failed', '메뉴 삭제 중 오류가 발생했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }

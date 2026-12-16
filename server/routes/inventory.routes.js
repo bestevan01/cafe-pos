@@ -8,6 +8,7 @@ const { fireAlert } = require('../utils/alerts');
 const { latestStatus } = require('../services/inventoryStatus');
 const { getScaleMax } = require('../utils/storeSettings');
 
+const { fail } = require('../utils/apiError');
 // 직원용 재고 조사 API. 로그인만 하면 누구나 쓴다(역할 무관).
 // 품목 설정과 기록 조회는 관리자 전용이라 inventoryAdmin.routes.js에 따로 있다.
 router.use(authenticateToken);
@@ -111,9 +112,7 @@ router.get('/today', async (req, res) => {
         });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/inventory/today 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '재고 조사 정보를 불러오지 못했습니다.',
+        fail(res, 500, 'count_info_load_failed', '재고 조사 정보를 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -130,7 +129,7 @@ router.get('/today', async (req, res) => {
  * @param {any[]} items 조사 대상 품목
  * @param {any} body
  * @param {number} scaleMax 저울 최대 무게(g)
- * @returns {{error: string}|{rows: any[][]}}
+ * @returns {{error: string, code: string, params?: Record<string, string>}|{rows: any[][]}}
  */
 function buildCountRows(items, body, scaleMax) {
     const input = Array.isArray(body.items) ? body.items : [];
@@ -147,7 +146,11 @@ function buildCountRows(items, body, scaleMax) {
         const over = isWeight && (raw?.over_scale === true || (Number.isFinite(quantity) && quantity >= scaleMax));
         if (over) quantity = scaleMax;
         if (raw === undefined || !Number.isFinite(quantity) || quantity < 0) {
-            return { error: `"${item.name}" 수량을 확인해주세요.` };
+            return {
+                error: `"${item.name}" 수량을 확인해주세요.`,
+                code: 'count_quantity_check',
+                params: { name: item.name },
+            };
         }
         // 저울 품목만 미개봉 여분을 따로 받는다. 저울에는 쓰고 있는 통 하나만 올리기 때문이다.
         // 봉지·개수로 세는 품목은 애초에 안 뜯은 것까지 함께 세므로 여분이라는 개념이 없다.
@@ -155,7 +158,11 @@ function buildCountRows(items, body, scaleMax) {
         if (item.measure_mode === 'weight') {
             spare = Number(raw?.spare_count ?? 0);
             if (!Number.isFinite(spare) || spare < 0) {
-                return { error: `"${item.name}" 미개봉 수량을 확인해주세요.` };
+                return {
+                    error: `"${item.name}" 미개봉 수량을 확인해주세요.`,
+                    code: 'count_spare_check',
+                    params: { name: item.name },
+                };
             }
         }
         rows.push([
@@ -195,7 +202,7 @@ const numOrNull = (v) => {
  * @param {any[]} items 조사 대상 품목
  * @param {any} body
  * @param {number} scaleMax 저울 최대 무게(g)
- * @returns {{error: string}|{values: Record<number, {quantity: number|null, spare: number|null, over: boolean}>}}
+ * @returns {{error: string, code: string, params?: Record<string, string>}|{values: Record<number, {quantity: number|null, spare: number|null, over: boolean}>}}
  */
 function buildDraftValues(items, body, scaleMax) {
     const input = Array.isArray(body.items) ? body.items : [];
@@ -210,8 +217,18 @@ function buildDraftValues(items, body, scaleMax) {
         const isWeight = item.measure_mode === 'weight';
         let quantity = numOrNull(raw.quantity);
         const spare = isWeight ? numOrNull(raw.spare_count) : null;
-        if (Number.isNaN(quantity)) return { error: `"${item.name}" 수량을 확인해주세요.` };
-        if (Number.isNaN(spare)) return { error: `"${item.name}" 미개봉 수량을 확인해주세요.` };
+        if (Number.isNaN(quantity))
+            return {
+                error: `"${item.name}" 수량을 확인해주세요.`,
+                code: 'count_quantity_check',
+                params: { name: item.name },
+            };
+        if (Number.isNaN(spare))
+            return {
+                error: `"${item.name}" 미개봉 수량을 확인해주세요.`,
+                code: 'count_spare_check',
+                params: { name: item.name },
+            };
         // 넘친 통은 확정 기록과 같은 규칙이다. 숫자는 확정할 때 저울 최대 무게로 채운다.
         const over = isWeight && (raw.over_scale === true || (quantity !== null && quantity >= scaleMax));
         if (over) quantity = null;
@@ -292,15 +309,15 @@ async function buildBody(items, body, draft) {
 router.post('/counts', async (req, res) => {
     const draft = req.body.draft === true;
     const items = await loadCountItems().catch(() => null);
-    if (!items) return res.status(500).json({ success: false, message: '품목을 불러오지 못했습니다.' });
+    if (!items) return fail(res, 500, 'inventory_items_load_failed', '품목을 불러오지 못했습니다.');
     if (items.length === 0) {
-        return res.status(400).json({ success: false, message: '조사할 품목이 없습니다. 관리자에게 문의하세요.' });
+        return fail(res, 400, 'count_no_items', '조사할 품목이 없습니다. 관리자에게 문의하세요.');
     }
 
     const { built, memo } = await buildBody(items, req.body, draft);
-    if ('error' in built) return res.status(400).json({ success: false, message: built.error });
+    if ('error' in built) return fail(res, 400, built.code, built.error, built.params);
     if ('values' in built && Object.keys(built.values).length === 0 && !memo) {
-        return res.status(400).json({ success: false, message: '입력한 값이 없습니다.' });
+        return fail(res, 400, 'count_empty', '입력한 값이 없습니다.');
     }
 
     const conn = await pool.getConnection();
@@ -340,10 +357,12 @@ router.post('/counts', async (req, res) => {
     } catch (/** @type {any} */ err) {
         await conn.rollback();
         if (err && err.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ success: false, message: '이 회차 조사가 이미 저장되어 있습니다.' });
+            return fail(res, 409, 'count_slot_exists', '이 회차 조사가 이미 저장되어 있습니다.');
         }
         console.error('[🔥 POST /api/inventory/counts 에러]', err);
-        res.status(500).json({ success: false, message: '재고 조사 제출에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'count_submit_failed', '재고 조사 제출에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     } finally {
         conn.release();
     }
@@ -360,10 +379,10 @@ router.post('/counts', async (req, res) => {
 router.put('/counts/:id', async (req, res) => {
     const draft = req.body.draft === true;
     const items = await loadCountItems().catch(() => null);
-    if (!items) return res.status(500).json({ success: false, message: '품목을 불러오지 못했습니다.' });
+    if (!items) return fail(res, 500, 'inventory_items_load_failed', '품목을 불러오지 못했습니다.');
 
     const { built, memo } = await buildBody(items, req.body, draft);
-    if ('error' in built) return res.status(400).json({ success: false, message: built.error });
+    if ('error' in built) return fail(res, 400, built.code, built.error, built.params);
 
     const conn = await pool.getConnection();
     try {
@@ -375,17 +394,17 @@ router.put('/counts/:id', async (req, res) => {
         );
         if (!row) {
             await conn.rollback();
-            return res.status(404).json({ success: false, message: '조사 기록을 찾을 수 없습니다.' });
+            return fail(res, 404, 'count_not_found', '조사 기록을 찾을 수 없습니다.');
         }
         if (row.is_today !== 1) {
             await conn.rollback();
-            return res.status(403).json({ success: false, message: '오늘 조사만 수정할 수 있습니다.' });
+            return fail(res, 403, 'count_edit_today_only', '오늘 조사만 수정할 수 있습니다.');
         }
 
         if ('values' in built) {
             if (row.is_draft !== 1) {
                 await conn.rollback();
-                return res.status(409).json({ success: false, message: '이미 제출된 조사는 임시 저장할 수 없습니다.' });
+                return fail(res, 409, 'count_draft_after_submit', '이미 제출된 조사는 임시 저장할 수 없습니다.');
             }
             await conn.query('UPDATE inventory_counts SET memo = ?, draft_values = ? WHERE id = ?', [
                 memo,
@@ -420,7 +439,9 @@ router.put('/counts/:id', async (req, res) => {
     } catch (/** @type {any} */ err) {
         await conn.rollback();
         console.error(`[🔥 PUT /api/inventory/counts/${req.params.id} 에러]`, err);
-        res.status(500).json({ success: false, message: '재고 조사 수정에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'count_update_failed', '재고 조사 수정에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     } finally {
         conn.release();
     }
@@ -435,12 +456,14 @@ router.delete('/counts/:id', async (req, res) => {
             [req.params.id],
         );
         if (del.affectedRows === 0) {
-            return res.status(404).json({ success: false, message: '지울 임시 저장이 없습니다.' });
+            return fail(res, 404, 'draft_missing', '지울 임시 저장이 없습니다.');
         }
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/inventory/counts/${req.params.id} 에러]`, err);
-        res.status(500).json({ success: false, message: '임시 저장을 지우지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'draft_delete_failed', '임시 저장을 지우지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 

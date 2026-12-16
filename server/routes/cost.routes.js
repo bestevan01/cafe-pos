@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
+const { fail } = require('../utils/apiError');
 // 이 라우터의 모든 엔드포인트는 관리자 전용
 router.use(authenticateToken, requireAdmin);
 
@@ -29,9 +30,7 @@ router.get('/ingredients', async (req, res) => {
         res.json(rows.map((/** @type {any} */ r) => ({ ...r, unit_cost: unitCostOf(r) })));
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/ingredients 에러]', err);
-        res.status(500).json({
-            success: false,
-            message: '원재료 목록을 불러오지 못했습니다.',
+        fail(res, 500, 'ingredients_load_failed', '원재료 목록을 불러오지 못했습니다.', undefined, {
             debug_info: debugInfo(err),
         });
     }
@@ -40,9 +39,7 @@ router.get('/ingredients', async (req, res) => {
 router.post('/ingredients', async (req, res) => {
     const { name, purchase_price, purchase_amount, unit, category } = req.body;
     if (!name || !ALLOWED_UNITS.includes(unit) || !(Number(purchase_amount) > 0) || !(Number(purchase_price) >= 0)) {
-        return res
-            .status(400)
-            .json({ success: false, message: '입력값이 올바르지 않습니다. (이름·가격·용량·단위 확인)' });
+        return fail(res, 400, 'ingredient_input_invalid', '입력값이 올바르지 않습니다. (이름·가격·용량·단위 확인)');
     }
     try {
         const [result] = await pool.query(
@@ -52,7 +49,9 @@ router.post('/ingredients', async (req, res) => {
         res.json({ success: true, id: result.insertId });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 POST /api/admin/ingredients 에러]', err);
-        res.status(500).json({ success: false, message: '원재료 추가에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'ingredient_add_failed', '원재료 추가에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -72,25 +71,18 @@ router.patch('/ingredients/:id', async (req, res) => {
     }
     if (purchase_price !== undefined) {
         if (!(Number(purchase_price) >= 0))
-            return res.status(400).json({
-                success: false,
-                message: '구매 가격은 0 이상이어야 합니다.',
-            });
+            return fail(res, 400, 'purchase_price_invalid', '구매 가격은 0 이상이어야 합니다.');
         fields.push('purchase_price = ?');
         values.push(purchase_price);
     }
     if (purchase_amount !== undefined) {
         if (!(Number(purchase_amount) > 0))
-            return res.status(400).json({
-                success: false,
-                message: '구매 용량은 0보다 커야 합니다.',
-            });
+            return fail(res, 400, 'purchase_amount_invalid', '구매 용량은 0보다 커야 합니다.');
         fields.push('purchase_amount = ?');
         values.push(purchase_amount);
     }
     if (unit !== undefined) {
-        if (!ALLOWED_UNITS.includes(unit))
-            return res.status(400).json({ success: false, message: '단위가 올바르지 않습니다.' });
+        if (!ALLOWED_UNITS.includes(unit)) return fail(res, 400, 'unit_invalid', '단위가 올바르지 않습니다.');
         fields.push('unit = ?');
         values.push(unit);
     }
@@ -107,7 +99,9 @@ router.patch('/ingredients/:id', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/admin/ingredients/${id} 에러]`, err);
-        res.status(500).json({ success: false, message: '원재료 수정에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'ingredient_update_failed', '원재료 수정에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -119,7 +113,9 @@ router.delete('/ingredients/:id', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 DELETE /api/admin/ingredients/${id} 에러]`, err);
-        res.status(500).json({ success: false, message: '원재료 삭제에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'ingredient_delete_failed', '원재료 삭제에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -152,7 +148,9 @@ router.get('/recipes', async (req, res) => {
         );
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/recipes 에러]', err);
-        res.status(500).json({ success: false, message: '레시피를 불러오지 못했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'recipes_load_failed', '레시피를 불러오지 못했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -161,11 +159,11 @@ router.put('/recipes/:menuId', async (req, res) => {
     const { menuId } = req.params;
     const { items } = req.body; // [{ingredient_id, amount}]
     if (!Array.isArray(items)) {
-        return res.status(400).json({ success: false, message: 'items 배열이 필요합니다.' });
+        return fail(res, 400, 'items_array_required', 'items 배열이 필요합니다.');
     }
     for (const it of items) {
         if (!Number.isInteger(Number(it.ingredient_id)) || !(Number(it.amount) >= 0)) {
-            return res.status(400).json({ success: false, message: '레시피 항목이 올바르지 않습니다.' });
+            return fail(res, 400, 'recipe_item_invalid', '레시피 항목이 올바르지 않습니다.');
         }
     }
 
@@ -193,7 +191,7 @@ router.put('/recipes/:menuId', async (req, res) => {
             }
         }
         console.error(`[🔥 PUT /api/admin/recipes/${menuId} 에러]`, err);
-        res.status(500).json({ success: false, message: '레시피 저장에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'recipe_save_failed', '레시피 저장에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     } finally {
         if (conn) conn.release();
     }
@@ -207,7 +205,7 @@ router.patch('/menu/:id/cost-override', async (req, res) => {
     const { id } = req.params;
     const { cost_override } = req.body;
     if (cost_override !== null && !(Number(cost_override) >= 0)) {
-        return res.status(400).json({ success: false, message: '수동 원가는 0 이상의 숫자여야 합니다.' });
+        return fail(res, 400, 'manual_cost_invalid', '수동 원가는 0 이상의 숫자여야 합니다.');
     }
     try {
         await pool.query('UPDATE menu SET cost_override = ? WHERE id = ?', [
@@ -217,7 +215,9 @@ router.patch('/menu/:id/cost-override', async (req, res) => {
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error(`[🔥 PATCH /api/admin/menu/${id}/cost-override 에러]`, err);
-        res.status(500).json({ success: false, message: '수동 원가 저장에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'manual_cost_save_failed', '수동 원가 저장에 실패했습니다.', undefined, {
+            debug_info: debugInfo(err),
+        });
     }
 });
 
@@ -281,7 +281,7 @@ router.get('/cost-analysis', async (req, res) => {
         res.json({ rows, summary });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/cost-analysis 에러]', err);
-        res.status(500).json({ success: false, message: '원가 분석에 실패했습니다.', debug_info: debugInfo(err) });
+        fail(res, 500, 'cost_analysis_failed', '원가 분석에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 

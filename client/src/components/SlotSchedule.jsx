@@ -10,6 +10,27 @@ import { useNotification } from '../hooks/useNotification';
 const DAYS = [{ key: '1' }, { key: '2' }, { key: '3' }, { key: '4' }, { key: '5' }, { key: '6' }, { key: '7' }];
 const ALL_DAYS = '1234567';
 
+/**
+ * '1234' → '월~목', '1235' → '월~수 · 금', '1234567' → '매일'. 서버가 주던 days_text를
+ * 화면 언어로 직접 만든다(요일 이름은 common:weekdays).
+ */
+const daysLabel = (/** @type {string} */ days) => {
+    if (!days || days === ALL_DAYS) return i18n.t('schedule:slot.everyDay');
+    const name = (/** @type {number} */ n) => i18n.t(`common:weekdays.${n}`);
+    const nums = [...days].map(Number);
+    /** @type {string[]} */
+    const parts = [];
+    for (let i = 0; i < nums.length;) {
+        let j = i;
+        while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+        const a = name(nums[i]);
+        const b = name(nums[j]);
+        parts.push(j - i >= 2 ? `${a}~${b}` : j === i ? a : `${a} · ${b}`);
+        i = j + 1;
+    }
+    return parts.join(' · ');
+};
+
 /** 요일 하나를 켜고 끈 새 문자열. 정렬해 둔다('4' + '1' → '14'). */
 const toggleDay = (/** @type {string} */ days, /** @type {string} */ d) =>
     (days.includes(d) ? days.replace(d, '') : days + d).split('').sort().join('');
@@ -189,7 +210,7 @@ function SlotSchedule({ endpoint, title, work, emptyHint }) {
                         {(s.ranges ?? [])
                             .map(
                                 (/** @type {any} */ r) =>
-                                    `${s.ranges.length > 1 || r.days !== ALL_DAYS ? `${r.days_text} ` : ''}${r.from} ~ ${r.until}`,
+                                    `${s.ranges.length > 1 || r.days !== ALL_DAYS ? `${daysLabel(r.days)} ` : ''}${r.from} ~ ${r.until}`,
                             )
                             .join(' · ')}
                     </span>

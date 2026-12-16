@@ -244,9 +244,9 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                 writeLastMethod(null);
             }
             if (data?.code === 'challenge_expired') {
-                notify(data.message, { icon: '⏱️' });
+                notify(apiErrorMessage(error), { icon: '⏱️' });
             } else if (data?.message) {
-                notify(data.message, { icon: '⚠️' });
+                notify(apiErrorMessage(error), { icon: '⚠️' });
             } else {
                 console.error(error);
                 if (!auto) notify(t('login.passkeyRetry'), { icon: '⚠️' });

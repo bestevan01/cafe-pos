@@ -101,7 +101,7 @@ function AlertSchedule({ alertKey, title, hint, timesFrom }) {
         try {
             // 누른 사람에게만 보낸다. 시험 삼아 누른 알림이 남의 화면에 뜨면 안 된다.
             const res = await axios.post(`/api/admin/alerts/${alertKey}/test`, { socket_id: socket.id }, authCfg());
-            if (!res.data.success) notify(res.data.message || t('alert.nothingToSend'), { icon: '🔔' });
+            if (!res.data.success) notify(apiErrorMessage({ response: res }, t('alert.nothingToSend')), { icon: '🔔' });
         } catch {
             notify(t('alert.testFailed'), { icon: '⚠️' });
         }
