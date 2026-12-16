@@ -71,7 +71,7 @@ function EditProfile({ onBack, onLogout }) {
                 });
             }
         },
-        [notify],
+        [notify, t],
     );
 
     useEffect(() => {
