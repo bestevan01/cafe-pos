@@ -642,6 +642,30 @@ async function ensureSchema() {
             if (err.code !== 'ER_DUP_FIELDNAME') console.error(`⚠️ [DB] ${table}.days 추가 실패:`, err.message);
         }
     }
+
+    // 관리자 입력 이름의 번역 컬럼 (표가 모두 만들어진 뒤에 추가한다). 배경은 migrations/027_content_translations.sql 참고.
+    for (const [table, column, length] of /** @type {const} */ ([
+        ['events', 'name', 255],
+        ['ingredients', 'name', 100],
+        ['hygiene_items', 'label', 200],
+        ['hygiene_slots', 'label', 50],
+        ['inventory_slots', 'label', 50],
+        ['inventory_items', 'name', 100],
+        ['inventory_units', 'name', 20],
+    ])) {
+        for (const lang of ['en', 'vi']) {
+            try {
+                await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column}_${lang} VARCHAR(${length}) NULL`);
+            } catch (/** @type {any} */ err) {
+                if (err.code !== 'ER_DUP_FIELDNAME') {
+                    console.error(
+                        `⚠️ [DB] ${table}.${column}_${lang} 추가 실패 (수동 마이그레이션 필요):`,
+                        err.message,
+                    );
+                }
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------
@@ -664,6 +688,16 @@ app.use(morgan('dev'));
 // ---------------------------------------------------------
 // 일반 API
 app.use('/api', authRoutes);
+// 번역이 걸린 데이터(이름·회차·안내 문구)가 바뀌면 접속 중인 화면이 번역을 다시 받게 알린다.
+app.use(['/api/events', '/api/admin/hygiene', '/api/admin/inventory'], (req, res, next) => {
+    if (req.method !== 'GET') {
+        res.on('finish', () => {
+            if (res.statusCode < 400) io.emit('translations_updated');
+        });
+    }
+    next();
+});
+app.use('/api/translations', require('./routes/translations.routes'));
 app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/events', eventRoutes);

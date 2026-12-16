@@ -63,11 +63,14 @@ function render(msg, lang) {
  * 회차 이름. 관리자가 직접 지은 이름은 그대로 두고, 시각에서 자동으로 붙은 이름('오후 3시')만
  * 받는 사람의 언어로 다시 만든다(utils/slotSchedule.js의 defaultLabel과 같은 규칙).
  * @param {string|null|undefined} lang
- * @param {{label: string, run_at: string}} slot
+ * @param {{label: string, run_at: string, label_en?: string|null, label_vi?: string|null}} slot
  */
 function slotLabel(lang, slot) {
     const [h, m] = slot.run_at.split(':').map(Number);
     const ko = defaultLabelKo(h, m);
+    // 관리자가 번역을 적어 둔 회차는 그 이름을 쓴다.
+    const translated = lang === 'en' ? slot.label_en : lang === 'vi' ? slot.label_vi : null;
+    if (translated) return translated;
     if (slot.label !== ko) return slot.label;
     const params = {
         // 18시 이후는 저녁(베트남어 'tối'). 한국어·영어는 오후·PM과 같은 값이다.

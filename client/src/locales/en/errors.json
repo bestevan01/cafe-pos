@@ -197,5 +197,6 @@
   "alert_not_registered": "This notification is not registered.",
   "alert_duplicate": "Skipped because the content is the same as last time.",
   "alert_nothing": "There is nothing to notify.",
-  "menu_order_save_failed": "An error occurred while saving the order."
+  "menu_order_save_failed": "An error occurred while saving the order.",
+  "translations_load_failed": "Could not load translations."
 }

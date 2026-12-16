@@ -195,5 +195,6 @@
   "alert_not_registered": "등록되지 않은 알림입니다.",
   "alert_duplicate": "직전과 같은 내용이라 건너뜁니다.",
   "alert_nothing": "알릴 내용이 없습니다.",
-  "menu_order_save_failed": "순서 저장 중 오류가 발생했습니다."
+  "menu_order_save_failed": "순서 저장 중 오류가 발생했습니다.",
+  "translations_load_failed": "번역을 불러오지 못했습니다."
 }

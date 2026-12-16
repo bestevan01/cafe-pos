@@ -1,3 +1,4 @@
+const { appendTranslations } = require('./translation');
 const express = require('express');
 const pool = require('../config/db');
 const debugInfo = require('./debugInfo');
@@ -145,7 +146,7 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
      */
     async function listSlots() {
         const [rows] = await pool.query(
-            `SELECT slot_key, label, TIME_FORMAT(run_at, '%H:%i') AS run_at, days FROM ${table} ORDER BY slot_key`,
+            `SELECT slot_key, label, label_en, label_vi, TIME_FORMAT(run_at, '%H:%i') AS run_at, days FROM ${table} ORDER BY slot_key`,
         );
         return rows;
     }
@@ -156,7 +157,7 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
      */
     async function todaySlots() {
         const [rows] = await pool.query(
-            `SELECT slot_key, label, TIME_FORMAT(run_at, '%H:%i') AS run_at, days
+            `SELECT slot_key, label, label_en, label_vi, TIME_FORMAT(run_at, '%H:%i') AS run_at, days
              FROM ${table}
              WHERE LOCATE(WEEKDAY(CURDATE()) + 1, days) > 0
              ORDER BY slot_key`,
@@ -225,7 +226,7 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
     router.get('/', async (req, res) => {
         try {
             const [rows] = await pool.query(
-                `SELECT id, slot_key, label, TIME_FORMAT(run_at, '%H:%i') AS run_at, days
+                `SELECT id, slot_key, label, label_en, label_vi, TIME_FORMAT(run_at, '%H:%i') AS run_at, days
                  FROM ${table} ORDER BY slot_key`,
             );
             // 요일별 시간대를 함께 내려 화면이 '몇 시까지 이 회차인지'를 보여줄 수 있게 한다.
@@ -275,11 +276,22 @@ function createSlotSchedule({ table, alertKey, what, fallback, onChange }) {
         }
     });
 
+    // { days } 또는 { label_en, label_vi }. 번역만 고칠 때는 요일을 보내지 않는다.
     router.patch('/:id', async (req, res) => {
-        const days = normalizeDays(req.body.days);
-        if (!days) return fail(res, 400, 'days_required', '요일을 하나 이상 골라주세요.');
+        /** @type {string[]} */ const fields = [];
+        /** @type {any[]} */ const values = [];
+        appendTranslations(req.body, ['label_en', 'label_vi'], 50, fields, values);
+        if (req.body.days !== undefined || fields.length === 0) {
+            const days = normalizeDays(req.body.days);
+            if (!days) return fail(res, 400, 'days_required', '요일을 하나 이상 골라주세요.');
+            fields.push('days = ?');
+            values.push(days);
+        }
         try {
-            const [r] = await pool.query(`UPDATE ${table} SET days = ? WHERE id = ?`, [days, req.params.id]);
+            const [r] = await pool.query(`UPDATE ${table} SET ${fields.join(', ')} WHERE id = ?`, [
+                ...values,
+                req.params.id,
+            ]);
             if (r.affectedRows === 0) {
                 return fail(res, 404, 'slot_not_found', '회차를 찾을 수 없습니다.');
             }

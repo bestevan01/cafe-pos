@@ -9,6 +9,7 @@ const { hygieneSlots, loadPlans, LEGACY_PLAN } = require('../utils/hygieneSlots'
 const { getSetting, setSetting } = require('../utils/storeSettings');
 
 const { fail } = require('../utils/apiError');
+const { appendTranslations } = require('../utils/translation');
 // 위생 점검 관리자 API — 체크리스트 항목 편집. 이 라우터는 전부 관리자 전용.
 router.use(authenticateToken, requireAdmin);
 
@@ -27,7 +28,7 @@ const clean = (/** @type {any} */ v, /** @type {number} */ max) => {
 router.get('/items', async (req, res) => {
     try {
         const [rows] = await pool.query(
-            `SELECT id, label, category, sort_order, is_active
+            `SELECT id, label, label_en, label_vi, category, sort_order, is_active
              FROM hygiene_items
              ORDER BY is_active DESC, sort_order, id`,
         );
@@ -76,6 +77,7 @@ router.patch('/items/:id', async (req, res) => {
         sets.push('is_active = ?');
         vals.push(req.body.is_active ? 1 : 0);
     }
+    appendTranslations(req.body, ['label_en', 'label_vi'], MAX_LABEL, sets, vals);
     if (sets.length === 0) return fail(res, 400, 'nothing_to_change', '변경할 내용이 없습니다.');
 
     try {
@@ -298,7 +300,12 @@ router.use('/slots', hygieneSlots.router);
 // ============================================================
 router.get('/guide', async (req, res) => {
     try {
-        res.json((await getSetting('hygieneGuide')) ?? { value: '' });
+        const [ko, en, vi] = await Promise.all([
+            getSetting('hygieneGuide'),
+            getSetting('hygieneGuideEn'),
+            getSetting('hygieneGuideVi'),
+        ]);
+        res.json({ ...(ko ?? { value: '' }), value_en: en?.value ?? '', value_vi: vi?.value ?? '' });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/hygiene/guide 에러]', err);
         fail(res, 500, 'guide_load_failed', '안내 문구를 불러오지 못했습니다.', undefined, {
@@ -310,6 +317,9 @@ router.get('/guide', async (req, res) => {
 router.put('/guide', async (req, res) => {
     try {
         await setSetting('hygieneGuide', req.body.value, req.user.name);
+        // 번역 칸은 보내온 경우에만 바꾼다(옛 화면이 value만 보내도 지워지지 않게).
+        if (req.body.value_en !== undefined) await setSetting('hygieneGuideEn', req.body.value_en, req.user.name);
+        if (req.body.value_vi !== undefined) await setSetting('hygieneGuideVi', req.body.value_vi, req.user.name);
         res.json({ success: true });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 PUT /api/admin/hygiene/guide 에러]', err);

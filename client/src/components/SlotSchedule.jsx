@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../i18n/apiError';
 import StatCard from './stats/StatCard';
 import { useNotification } from '../hooks/useNotification';
 import { localizeSlotLabel } from '../utils/slotLabel';
+import TranslationInputs from './TranslationInputs';
 
 /** ISO 요일(1=월 … 7=일). 서버(utils/slotSchedule.js)가 같은 숫자를 이어 붙여 저장한다. */
 const DAYS = [{ key: '1' }, { key: '2' }, { key: '3' }, { key: '4' }, { key: '5' }, { key: '6' }, { key: '7' }];
@@ -147,6 +148,16 @@ function SlotSchedule({ endpoint, title, work, emptyHint }) {
         }
     };
 
+    /** 회차 이름의 번역 저장. @param {any} s @param {{en?: string, vi?: string}} patch */
+    const saveTranslation = async (s, patch) => {
+        try {
+            await axios.patch(`${endpoint}/${s.id}`, { label_en: patch.en, label_vi: patch.vi }, authCfg());
+            await load();
+        } catch (/** @type {any} */ err) {
+            notify(apiErrorMessage(err, i18n.t('common:translations.saveFailed')), { icon: '⚠️' });
+        }
+    };
+
     /** @param {any} s */
     const remove = async (s) => {
         if (
@@ -206,6 +217,13 @@ function SlotSchedule({ endpoint, title, work, emptyHint }) {
                         <span className="is-time">{s.run_at}</span>
                         <span className="is-label">{localizeSlotLabel(s.label, s.slot_key)}</span>
                     </span>
+                    <TranslationInputs
+                        name={s.label}
+                        en={s.label_en}
+                        vi={s.label_vi}
+                        maxLength={50}
+                        onSave={(patch) => void saveTranslation(s, patch)}
+                    />
                     <DayPicker days={s.days} disabled={busyId === s.id} onToggle={(d) => void changeDays(s, d)} />
                     <button className="is-btn ghost" onClick={() => remove(s)}>
                         {t('slot.removeButton')}

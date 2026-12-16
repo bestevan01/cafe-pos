@@ -5,6 +5,7 @@
 // 자동 이름 규칙은 서버 utils/slotSchedule.js의 defaultLabel과 같아야 한다.
 
 import i18n from '../i18n';
+import { displayName } from '../i18n/contentNames';
 
 /** @param {string} s */
 const capitalize = (s) => s.charAt(0).toLocaleUpperCase(i18n.language) + s.slice(1);
@@ -16,6 +17,9 @@ const capitalize = (s) => s.charAt(0).toLocaleUpperCase(i18n.language) + s.slice
  */
 export function localizeSlotLabel(label, slotKey) {
     if (!label) return label ?? '';
+    // 관리자가 번역을 적어 둔 회차 이름이 있으면 그것을 쓴다.
+    const translated = displayName('slot', label);
+    if (translated !== label) return translated;
     const key = slotKey ?? '';
     if (/^\d{4}$/.test(key) && key !== '0000') {
         const h = Number(key.slice(0, 2));
@@ -25,7 +29,9 @@ export function localizeSlotLabel(label, slotKey) {
         if (label === ko) {
             return i18n.t(m ? 'schedule:slotName.withMinute' : 'schedule:slotName.withHour', {
                 // 18시 이후는 저녁(베트남어 'tối'). 한국어·영어는 오후·PM과 같은 값이다.
-                half: i18n.t(h < 12 ? 'schedule:slotName.am' : h >= 18 ? 'schedule:slotName.evening' : 'schedule:slotName.pm'),
+                half: i18n.t(
+                    h < 12 ? 'schedule:slotName.am' : h >= 18 ? 'schedule:slotName.evening' : 'schedule:slotName.pm',
+                ),
                 hour: hour12,
                 // 한국어는 '5분', 그 밖의 언어는 시계 표기라 '05'로 채운다.
                 minute: i18n.language.startsWith('ko') ? m : String(m).padStart(2, '0'),

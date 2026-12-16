@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Fragment } from 'react';
 import axios from 'axios';
 import { Trans } from 'react-i18next';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,8 @@ import AdminUserMenu from '../../components/AdminUserMenu';
 import { useNotification } from '../../hooks/useNotification';
 import { useDragSort } from '../../hooks/useDragSort';
 import SlotSchedule from '../../components/SlotSchedule';
+import TranslationInputs from '../../components/TranslationInputs';
+import { displayName } from '../../i18n/contentNames';
 
 // labelKey·hintKey는 inventory 네임스페이스의 번역 키다.
 const MODES = [
@@ -118,7 +120,16 @@ function ModeCard({
                         >
                             ⠿
                         </button>
-                        <span className="ii-name">{item.name}</span>
+                        <span className="ii-name">{displayName('inventoryItem', item.name)}</span>
+                        <TranslationInputs
+                            name={item.name}
+                            en={item.name_en}
+                            vi={item.name_vi}
+                            onSave={(p) => {
+                                if (p.en !== undefined) void patch(item, 'name_en', p.en);
+                                if (p.vi !== undefined) void patch(item, 'name_vi', p.vi);
+                            }}
+                        />
 
                         {mode.key !== 'weight' && (
                             <span className="ii-field">
@@ -131,11 +142,11 @@ function ModeCard({
                                     {/* 목록에 없는 값이 이미 들어 있을 수 있다(단위를 지운 뒤 등).
                                     그대로 두면 select가 첫 항목으로 튀어 조용히 바뀌므로 함께 싣는다. */}
                                     {!units.some((u) => u.name === item.count_unit) && (
-                                        <option value={item.count_unit}>{item.count_unit}</option>
+                                        <option value={item.count_unit}>{displayName('unit', item.count_unit)}</option>
                                     )}
                                     {units.map((u) => (
                                         <option key={u.id} value={u.name}>
-                                            {u.name}
+                                            {displayName('unit', u.name)}
                                         </option>
                                     ))}
                                 </select>
@@ -146,7 +157,7 @@ function ModeCard({
                                     onBlur={(e) => patchNumber(item, 'count_per_pack', e.target.value)}
                                     aria-label={t('items.packAmountAria', { name: item.name })}
                                 />
-                                {item.count_per_pack == null ? '' : item.base_unit}
+                                {item.count_per_pack == null ? '' : displayName('unit', item.base_unit)}
                             </span>
                         )}
 
@@ -162,18 +173,18 @@ function ModeCard({
                                     >
                                         {!units.some((u) => u.name === (item.container_unit ?? '통')) && (
                                             <option value={item.container_unit ?? '통'}>
-                                                {item.container_unit ?? '통'}
+                                                {displayName('unit', item.container_unit ?? '통')}
                                             </option>
                                         )}
                                         {units.map((u) => (
                                             <option key={u.id} value={u.name}>
-                                                {u.name}
+                                                {displayName('unit', u.name)}
                                             </option>
                                         ))}
                                     </select>
                                 </span>
                                 <span className="ii-field">
-                                    {t('items.emptyWeight', { unit: item.container_unit ?? '통' })}
+                                    {t('items.emptyWeight', { unit: displayName('unit', item.container_unit ?? '통') })}
                                     <input
                                         defaultValue={item.tare_g == null ? '' : Number(item.tare_g)}
                                         placeholder={t('items.notYet')}
@@ -202,7 +213,9 @@ function ModeCard({
                                 onBlur={(e) => patchNumber(item, 'low_threshold', e.target.value)}
                                 aria-label={t('items.thresholdAria', { name: item.name })}
                             />
-                            {t('items.belowOrder', { unit: mode.key === 'weight' ? 'g' : item.count_unit })}
+                            {t('items.belowOrder', {
+                                unit: mode.key === 'weight' ? 'g' : displayName('unit', item.count_unit),
+                            })}
                         </span>
 
                         {/* ✕는 지우는 것처럼 보인다. 실제로는 조사 목록에서 빼는 것(기록은 남는다). */}
@@ -382,6 +395,16 @@ function InventoryItems({ onBack }) {
         }
     };
 
+    /** 단위 이름의 번역 저장. @param {any} unit @param {{en?: string, vi?: string}} p */
+    const saveUnitTranslation = async (unit, p) => {
+        try {
+            await axios.patch(`/api/admin/inventory/units/${unit.id}`, { name_en: p.en, name_vi: p.vi }, authCfg());
+            await load();
+        } catch (/** @type {any} */ err) {
+            notify(apiErrorMessage(err, t('items.saveFailed')), { icon: '⚠️' });
+        }
+    };
+
     /** @param {any} unit */
     const removeUnit = async (unit) => {
         try {
@@ -395,7 +418,12 @@ function InventoryItems({ onBack }) {
 
     /** @param {any} item */
     const retire = async (item) => {
-        if (!(await confirm(t('items.retireConfirm', { name: item.name }), { confirmText: t('items.retire') }))) return;
+        if (
+            !(await confirm(t('items.retireConfirm', { name: displayName('inventoryItem', item.name) }), {
+                confirmText: t('items.retire'),
+            }))
+        )
+            return;
         // 지우지 않고 끈다. 지난 조사 기록에 그 품목이 남아 있어야 한다.
         await patch(item, 'is_active', false);
     };
@@ -427,6 +455,9 @@ function InventoryItems({ onBack }) {
                 .ii-unit { display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px 5px 12px; border-radius: 999px; background: var(--bg-color, #f2f2f2); color: var(--text-primary, #333); font-size: .88rem; font-weight: 600; }
                 .ii-unit button { border: none; background: none; color: var(--text-secondary, #aaa); cursor: pointer; font-size: .8rem; padding: 0 4px; }
                 .ii-unit button:hover { color: var(--danger); }
+                .ii-unit { flex-wrap: wrap; }
+                .ii-unit .ti-toggle { height: 24px; border: none; padding: 0 4px; }
+                .ii-unit .ti-toggle[aria-expanded="true"] ~ .ti-panel { order: 1; min-width: 240px; }
                 .ii-mode { font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-color, #f2f2f2); color: var(--text-secondary, #888); }
                 .ii-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg-color, #f7f7f7); }
                 .ii-scale .ii-hint { flex: 1; min-width: 220px; margin: 0; }
@@ -474,11 +505,11 @@ function InventoryItems({ onBack }) {
                             aria-label={t('items.containerSelectAria')}
                         >
                             {!units.some((u) => u.name === draft.container) && (
-                                <option value={draft.container}>{draft.container}</option>
+                                <option value={draft.container}>{displayName('unit', draft.container)}</option>
                             )}
                             {units.map((u) => (
                                 <option key={u.id} value={u.name}>
-                                    {u.name}
+                                    {displayName('unit', u.name)}
                                 </option>
                             ))}
                         </select>
@@ -487,7 +518,7 @@ function InventoryItems({ onBack }) {
                         <select value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })}>
                             {units.map((u) => (
                                 <option key={u.id} value={u.name}>
-                                    {u.name}
+                                    {displayName('unit', u.name)}
                                 </option>
                             ))}
                         </select>
@@ -496,8 +527,12 @@ function InventoryItems({ onBack }) {
                         className="small"
                         placeholder={
                             draft.mode === 'weight'
-                                ? t('items.perWeightPlaceholder', { container: draft.container || '통' })
-                                : t('items.perPackPlaceholder', { unit: draft.unit || t('items.defaultUnit') })
+                                ? t('items.perWeightPlaceholder', {
+                                      container: displayName('unit', draft.container || '통'),
+                                  })
+                                : t('items.perPackPlaceholder', {
+                                      unit: displayName('unit', draft.unit || t('items.defaultUnit')),
+                                  })
                         }
                         value={draft.per}
                         onChange={(e) => setDraft({ ...draft, per: e.target.value.replace(/[^0-9.]/g, '') })}
@@ -529,15 +564,24 @@ function InventoryItems({ onBack }) {
                 <p className="ii-hint">{t('items.unitsHint')}</p>
                 <div className="ii-units">
                     {units.map((u) => (
-                        <span className="ii-unit" key={u.id}>
-                            {u.name}
-                            <button
-                                onClick={() => removeUnit(u)}
-                                aria-label={t('items.unitRemoveAria', { name: u.name })}
-                            >
-                                ✕
-                            </button>
-                        </span>
+                        <Fragment key={u.id}>
+                            <span className="ii-unit">
+                                {displayName('unit', u.name)}
+                                <TranslationInputs
+                                    name={u.name}
+                                    en={u.name_en}
+                                    vi={u.name_vi}
+                                    maxLength={20}
+                                    onSave={(p) => void saveUnitTranslation(u, p)}
+                                />
+                                <button
+                                    onClick={() => removeUnit(u)}
+                                    aria-label={t('items.unitRemoveAria', { name: u.name })}
+                                >
+                                    ✕
+                                </button>
+                            </span>
+                        </Fragment>
                     ))}
                 </div>
                 <div className="ii-add">
@@ -565,7 +609,7 @@ function InventoryItems({ onBack }) {
                     <p className="ii-hint">{t('items.retiredHint')}</p>
                     {retired.map((item) => (
                         <div className="ii-row" key={item.id}>
-                            <span className="ii-name">{item.name}</span>
+                            <span className="ii-name">{displayName('inventoryItem', item.name)}</span>
                             <button className="ii-restore" onClick={() => patch(item, 'is_active', true)}>
                                 {t('items.restore')}
                             </button>

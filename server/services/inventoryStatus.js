@@ -84,8 +84,9 @@ function evaluate(it, prev) {
 async function latestStatus() {
     const [[latest]] = await pool.query(
         `SELECT c.id, DATE_FORMAT(c.count_date, '%Y-%m-%d') AS count_date, c.slot, c.slot_label,
-                c.counted_at, c.counted_by_name, c.memo
+                c.counted_at, c.counted_by_name, c.memo, s.label_en AS slot_label_en, s.label_vi AS slot_label_vi
          FROM inventory_counts c
+                  LEFT JOIN inventory_slots s ON s.slot_key = c.slot AND s.label = c.slot_label
          WHERE c.is_draft = 0
          ORDER BY c.count_date DESC, c.slot DESC
          LIMIT 1`,
@@ -109,7 +110,9 @@ async function latestStatus() {
         `SELECT i.item_id, i.item_label, i.measure_mode, i.count_unit, i.count_per_pack,
                 i.base_unit, COALESCE(i.container_unit, g.container_unit, '통') AS container_unit,
                 COALESCE(i.tare_g, g.tare_g) AS tare_g, i.low_threshold,
-                i.quantity, i.spare_count, i.over_scale, i.sort_order
+                i.quantity, i.spare_count, i.over_scale, i.sort_order,
+                IF(g.name = i.item_label, g.name_en, NULL) AS label_en,
+                IF(g.name = i.item_label, g.name_vi, NULL) AS label_vi
          FROM inventory_count_items i
                   LEFT JOIN inventory_items g ON g.id = i.item_id
          WHERE i.count_id = ?
@@ -140,8 +143,17 @@ async function latestStatus() {
 /** 알림 문구. '무엇을 얼마나' 없이 '주문 필요'만 뜨면 화면을 열어봐야 알 수 있다. */
 function lowAlertText(/** @type {any} */ status) {
     const names = status.low.map((/** @type {any} */ r) => r.item_label);
-    const head = names.slice(0, 5).join(', ');
-    const slot = status.count.slot_label ?? status.count.slot;
+    // 품목·회차 이름은 받는 사람의 언어로 만든다(번역이 없으면 한국어).
+    const pick = (/** @type {string|null|undefined} */ lang, /** @type {any} */ en, /** @type {any} */ vi) =>
+        lang === 'en' ? en : lang === 'vi' ? vi : null;
+    const head = (/** @type {string|null|undefined} */ lang) =>
+        status.low
+            .slice(0, 5)
+            .map((/** @type {any} */ r) => pick(lang, r.label_en, r.label_vi) || r.item_label)
+            .join(', ');
+    const { slot_label, slot_label_en, slot_label_vi } = status.count;
+    const slot = (/** @type {string|null|undefined} */ lang) =>
+        pick(lang, slot_label_en, slot_label_vi) || slot_label || status.count.slot;
     return {
         title: { key: 'alert.inventoryLow.title', params: { count: names.length } },
         body: {

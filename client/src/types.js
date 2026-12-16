@@ -117,6 +117,8 @@
 /**
  * events 테이블 행.
  * @typedef {object} CafeEvent
+ * @property {string|null} [name_en]  이름 번역(비어 있으면 한국어를 보여 준다)
+ * @property {string|null} [name_vi]
  * @property {string} id
  * @property {string} name
  * @property {'free'|'discount'} type
@@ -177,6 +179,8 @@
  * @typedef {object} Ingredient
  * @property {number} id
  * @property {string} name
+ * @property {string|null} [name_en]
+ * @property {string|null} [name_vi]
  * @property {number} purchase_price  구매 가격(원)
  * @property {number|string} purchase_amount  구매 용량/수량 (DECIMAL이라 문자열로 올 수 있음)
  * @property {string} unit  'g' | 'ml' | 'ea'

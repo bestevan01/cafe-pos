@@ -9,6 +9,7 @@ const { setSetting, getScaleMax } = require('../utils/storeSettings');
 const { inventorySlots } = require('../utils/inventorySlots');
 
 const { fail } = require('../utils/apiError');
+const { appendTranslations } = require('../utils/translation');
 // 재고 조사 기록 조회. 관리자 전용.
 router.use(authenticateToken, requireAdmin);
 
@@ -141,7 +142,7 @@ const MEASURE_MODES = ['pack', 'each', 'weight'];
 router.get('/items', async (req, res) => {
     try {
         const [rows] = await pool.query(
-            `SELECT id, name, measure_mode, count_unit, count_per_pack, base_unit, container_unit,
+            `SELECT id, name, name_en, name_vi, measure_mode, count_unit, count_per_pack, base_unit, container_unit,
                     tare_g, low_threshold, is_active, sort_order
              FROM inventory_items
              ORDER BY sort_order, name`,
@@ -213,6 +214,7 @@ function buildItemUpdate(body) {
         fields.push(`${key} = ?`);
         values.push(v);
     }
+    appendTranslations(body, ['name_en', 'name_vi'], 100, fields, values);
     return { fields, values };
 }
 
@@ -268,7 +270,9 @@ router.patch('/items/:id', async (req, res) => {
 // 병역 20, 1L 100) 이름에 개수를 묶으면 오히려 안 맞는다. 여기는 이름만 모은다.
 router.get('/units', async (req, res) => {
     try {
-        const [rows] = await pool.query('SELECT id, name, sort_order FROM inventory_units ORDER BY sort_order, id');
+        const [rows] = await pool.query(
+            'SELECT id, name, name_en, name_vi, sort_order FROM inventory_units ORDER BY sort_order, id',
+        );
         res.json(rows);
     } catch (/** @type {any} */ err) {
         console.error('[🔥 GET /api/admin/inventory/units 에러]', err);
@@ -293,6 +297,21 @@ router.post('/units', async (req, res) => {
         }
         console.error('[🔥 POST /api/admin/inventory/units 에러]', err);
         fail(res, 500, 'unit_add_failed', '단위를 추가하지 못했습니다.', undefined, { debug_info: debugInfo(err) });
+    }
+});
+
+// 단위 이름의 번역만 고친다. 한국어 이름은 품목이 참조하는 값이라 바꾸지 않는다.
+router.patch('/units/:id', async (req, res) => {
+    /** @type {string[]} */ const fields = [];
+    /** @type {any[]} */ const values = [];
+    appendTranslations(req.body, ['name_en', 'name_vi'], 20, fields, values);
+    if (fields.length === 0) return fail(res, 400, 'nothing_to_change', '변경할 내용이 없습니다.');
+    try {
+        await pool.query(`UPDATE inventory_units SET ${fields.join(', ')} WHERE id = ?`, [...values, req.params.id]);
+        res.json({ success: true });
+    } catch (/** @type {any} */ err) {
+        console.error('[🔥 PATCH /api/admin/inventory/units/:id 에러]', err);
+        fail(res, 500, 'item_update_failed', '항목 수정에 실패했습니다.', undefined, { debug_info: debugInfo(err) });
     }
 });
 

@@ -14,6 +14,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { localizeSlotLabel } from '../../utils/slotLabel';
 import { hygieneCategoryLabel } from '../../utils/hygieneCategories';
+import { displayName } from '../../i18n/contentNames';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 
@@ -113,7 +114,9 @@ const weekdayOf = (/** @type {string} */ ds) => {
  * 항목이 은퇴해 문구를 못 찾은 경우(label이 null)는 세지 않는다.
  */
 const removedLabels = (/** @type {any} */ ch) => {
-    const labels = (ch.removedPhotos ?? []).map((/** @type {any} */ p) => p.label).filter(Boolean);
+    const labels = (ch.removedPhotos ?? [])
+        .map((/** @type {any} */ p) => p.label && displayName('hygieneItem', p.label))
+        .filter(Boolean);
     return labels.length > 0 ? [...new Set(labels)].join(', ') : '';
 };
 
@@ -145,7 +148,7 @@ function EditChanges({ changes: ch }) {
                 const noteChanged = (it.noteFrom ?? '') !== (it.noteTo ?? '');
                 return (
                     <span key={j} className="hyg-edit-item">
-                        {it.label}
+                        {displayName('hygieneItem', it.label)}
                         {it.from !== it.to && (
                             <b>
                                 {' '}
@@ -529,7 +532,7 @@ function HygieneDashboard({ onBack }) {
                                                                           : '—'}
                                                                 </span>
                                                                 <span>
-                                                                    {r.item_label}
+                                                                    {displayName('hygieneItem', r.item_label)}
                                                                     {r.note && (
                                                                         <span className="hyg-note">{r.note}</span>
                                                                     )}
@@ -685,7 +688,7 @@ function HygieneDashboard({ onBack }) {
                                         c.fails.map((/** @type {any} */ f, /** @type {number} */ i) => (
                                             <tr key={`${c.id}-${i}`}>
                                                 <td>{c.check_date}</td>
-                                                <td>{f.item_label}</td>
+                                                <td>{displayName('hygieneItem', f.item_label)}</td>
                                                 <td>{f.note}</td>
                                             </tr>
                                         )),

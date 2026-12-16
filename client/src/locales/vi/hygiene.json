@@ -55,7 +55,8 @@
     "updatedBy": "{{name}} chỉnh sửa",
     "hint": "Hiển thị nguyên văn ở phía trên màn hình kiểm tra vệ sinh của nhân viên. Chỉ áp dụng cho cửa hàng này. VD) Nếu trong khung giờ kiểm tra có từ 3 người trở lên, người không phải người ghi phiếu và người pha chế sẽ thực hiện kiểm tra. Để trống thì không hiển thị.",
     "placeholder": "Hãy ghi hướng dẫn kiểm tra của cửa hàng",
-    "saving": "Đang lưu…"
+    "saving": "Đang lưu…",
+    "translationsHint": "Nếu để trống bản dịch, nội dung tiếng Hàn được hiển thị."
   },
   "categories": {
     "개인위생": "Vệ sinh cá nhân",

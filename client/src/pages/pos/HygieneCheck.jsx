@@ -10,6 +10,7 @@ import HygienePhoto from '../../components/HygienePhoto';
 import { uploadHygienePhoto, deleteHygienePhoto } from '../../utils/hygienePhotos';
 import { slotNames } from '../../utils/slotNames';
 import { localizeSlotLabel } from '../../utils/slotLabel';
+import { displayName } from '../../i18n/contentNames';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 
@@ -168,9 +169,13 @@ function HygieneCheck({ onClose }) {
     const submit = async () => {
         // 서버도 같은 검증을 하지만, 여기서 먼저 막아야 어디가 비었는지 바로 알 수 있다.
         const missing = items.find((i) => !answers[i.id]?.status);
-        if (missing) return notify(t('check.itemMissing', { label: missing.label }), { icon: '⚠️' });
+        if (missing)
+            return notify(t('check.itemMissing', { label: displayName('hygieneItem', missing.label) }), { icon: '⚠️' });
         const noReason = items.find((i) => answers[i.id]?.status === 'fail' && !answers[i.id]?.note.trim());
-        if (noReason) return notify(t('check.reasonMissing', { label: noReason.label }), { icon: '⚠️' });
+        if (noReason)
+            return notify(t('check.reasonMissing', { label: displayName('hygieneItem', noReason.label) }), {
+                icon: '⚠️',
+            });
 
         setSaving(true);
         const body = {
@@ -294,7 +299,7 @@ function HygieneCheck({ onClose }) {
                             {t('check.offDay')}
                         </p>
                     ) : null}
-                    {!loading && guide ? <p className="hc-guide">📢 {guide}</p> : null}
+                    {!loading && guide ? <p className="hc-guide">📢 {displayName('guide', guide)}</p> : null}
                     {!loading && !existing && mineElsewhere.length > 0 ? (
                         <p className="hc-warn">
                             {t('check.mineElsewhere', {
@@ -314,7 +319,7 @@ function HygieneCheck({ onClose }) {
                                     const a = answers[item.id];
                                     return (
                                         <div className="hc-item" key={item.id}>
-                                            <p className="hc-label">{item.label}</p>
+                                            <p className="hc-label">{displayName('hygieneItem', item.label)}</p>
                                             <div className="hc-choices">
                                                 {STATUS.map((s) => (
                                                     <button

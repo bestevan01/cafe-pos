@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Trans, useTranslation } from 'react-i18next';
 import { displayMenuName } from '../../i18n/menuNames';
+import TranslationInputs from '../../components/TranslationInputs';
 import i18n from '../../i18n';
 import { formatNumber, formatWon } from '../../i18n/format';
 import { socket, onResync } from '../../utils/socket';
@@ -33,6 +34,16 @@ const unitCostOf = (ing) => {
 };
 
 /**
+ * 지금 화면 언어의 원재료 이름. 번역이 없으면 한국어.
+ * 원재료는 이 관리자 화면에만 나와서 /api/translations 사전에는 넣지 않는다.
+ * @param {import('../../types').Ingredient} ing
+ */
+const ingredientName = (ing) => {
+    const lang = i18n.resolvedLanguage;
+    return (lang === 'en' ? ing.name_en : lang === 'vi' ? ing.name_vi : null) || ing.name;
+};
+
+/**
  * @param {object} props
  * @param {() => void} props.onBack
  */
@@ -55,6 +66,8 @@ function CostAnalysis({ onBack }) {
         purchase_amount: '',
         unit: 'g',
         category: '식재료',
+        name_en: '',
+        name_vi: '',
     });
 
     const auth = useMemo(() => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }), []);
@@ -196,6 +209,8 @@ function CostAnalysis({ onBack }) {
                 '/api/admin/ingredients',
                 {
                     name: name.trim(),
+                    name_en: newIng.name_en,
+                    name_vi: newIng.name_vi,
                     purchase_price: Number(purchase_price),
                     purchase_amount: Number(purchase_amount),
                     unit,
@@ -203,7 +218,15 @@ function CostAnalysis({ onBack }) {
                 },
                 auth,
             );
-            setNewIng({ name: '', purchase_price: '', purchase_amount: '', unit: 'g', category: newIng.category });
+            setNewIng({
+                name: '',
+                name_en: '',
+                name_vi: '',
+                purchase_price: '',
+                purchase_amount: '',
+                unit: 'g',
+                category: newIng.category,
+            });
             notify(t('cost.ingAdded'), { icon: '✅' });
             await fetchAll();
         } catch (/** @type {any} */ err) {
@@ -248,9 +271,24 @@ function CostAnalysis({ onBack }) {
         }
     };
 
+    /**
+     * 번역만 따로 저장한다. 행 전체 저장(saveIngredient)에는 번역 칸을 싣지 않는다.
+     * @param {number} id
+     * @param {{en?: string, vi?: string}} patch
+     */
+    const saveIngredientName = async (id, patch) => {
+        try {
+            await axios.patch(`/api/admin/ingredients/${id}`, { name_en: patch.en, name_vi: patch.vi }, auth);
+            await fetchAll();
+        } catch (/** @type {any} */ err) {
+            console.error(err);
+            notify(i18n.t('common:translations.saveFailed'), { icon: '⚠️' });
+        }
+    };
+
     /** @param {import('../../types').Ingredient} ing */
     const deleteIngredient = async (ing) => {
-        const ok = await confirm(t('cost.ingDeleteConfirm', { name: ing.name }), {
+        const ok = await confirm(t('cost.ingDeleteConfirm', { name: ingredientName(ing) }), {
             title: t('cost.ingDeleteTitle'),
             confirmText: t('cost.delete'),
             danger: true,
@@ -305,6 +343,10 @@ function CostAnalysis({ onBack }) {
                 .cost-input.name { width: 130px; text-align: left; }
                 .cost-input.unit { width: 64px; text-align: center; }
                 .cost-input.cat { width: 86px; text-align: center; }
+                .ing-tr { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; width: 130px; }
+                .ing-tr .ti-panel { flex-direction: column; flex-wrap: nowrap; }
+                .ing-tr .ti-input { flex: none; width: 100%; min-width: 0; }
+                .cost-table td { vertical-align: top; }
                 .cost-unitcost { color: var(--text-secondary, #777); font-weight: 700; }
                 .cost-nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
                 .menu-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -375,6 +417,14 @@ function CostAnalysis({ onBack }) {
                                         onChange={(e) => editIngredientField(ing.id, 'name', e.target.value)}
                                         onBlur={() => saveIngredient(ing)}
                                     />
+                                    <div className="ing-tr">
+                                        <TranslationInputs
+                                            name={ing.name}
+                                            en={ing.name_en}
+                                            vi={ing.name_vi}
+                                            onSave={(patch) => void saveIngredientName(ing.id, patch)}
+                                        />
+                                    </div>
                                 </td>
                                 <td>
                                     <select
@@ -446,6 +496,21 @@ function CostAnalysis({ onBack }) {
                                     value={newIng.name}
                                     onChange={(e) => setNewIng({ ...newIng, name: e.target.value })}
                                 />
+                                <div className="ing-tr">
+                                    {/* 추가 전이라 서버에 저장하지 않고 입력값만 들고 있는다 */}
+                                    <TranslationInputs
+                                        name={newIng.name}
+                                        en={newIng.name_en}
+                                        vi={newIng.name_vi}
+                                        onSave={(patch) =>
+                                            setNewIng((prev) => ({
+                                                ...prev,
+                                                name_en: patch.en ?? prev.name_en,
+                                                name_vi: patch.vi ?? prev.name_vi,
+                                            }))
+                                        }
+                                    />
+                                </div>
                             </td>
                             <td>
                                 <select
@@ -542,7 +607,7 @@ function CostAnalysis({ onBack }) {
                                         {group.items.map((ing) => (
                                             <div key={ing.id} style={{ display: 'contents' }}>
                                                 <div className="recipe-name">
-                                                    {ing.name}
+                                                    {ingredientName(ing)}
                                                     <span className="recipe-sub">
                                                         {t('cost.perUnit', {
                                                             cost: formatNumber(unitCostOf(ing), {

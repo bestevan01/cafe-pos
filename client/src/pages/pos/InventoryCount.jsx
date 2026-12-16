@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../../i18n/apiError';
 import { useNotification } from '../../hooks/useNotification';
 import { slotNames } from '../../utils/slotNames';
 import { localizeSlotLabel } from '../../utils/slotLabel';
+import { displayName } from '../../i18n/contentNames';
 
 /**
  * 측정 방식별 묶음. 화면에서 이 순서대로 나온다.
@@ -194,7 +195,7 @@ function InventoryCount({ onClose }) {
         const missing = items.find((i) => !isFilled(i));
         const draft = Boolean(missing);
         if (missing && isFinal) {
-            notify(t('count.quantityMissing', { name: missing.name }), { icon: '⚠️' });
+            notify(t('count.quantityMissing', { name: displayName('inventoryItem', missing.name) }), { icon: '⚠️' });
             return;
         }
         if (draft && !dirty && isDraft) {
@@ -429,22 +430,25 @@ function InventoryCount({ onClose }) {
                                     return (
                                         <div className="ic-row" key={item.id}>
                                             <span className="ic-name">
-                                                {item.name}
+                                                {displayName('inventoryItem', item.name)}
                                                 {prev && (
                                                     <span className="ic-prev">
                                                         {prev.over_scale
                                                             ? t('count.prevOver', {
                                                                   qty: Number(prev.quantity),
-                                                                  unit: item.count_unit,
+                                                                  unit: displayName('unit', item.count_unit),
                                                               })
                                                             : t('count.prev', {
                                                                   qty: Number(prev.quantity),
-                                                                  unit: item.count_unit,
+                                                                  unit: displayName('unit', item.count_unit),
                                                               })}
                                                         {item.measure_mode === 'weight' && prev.spare_count > 0
                                                             ? t('count.prevSpare', {
                                                                   qty: Number(prev.spare_count),
-                                                                  unit: item.container_unit ?? t('unit.container'),
+                                                                  unit: displayName(
+                                                                      'unit',
+                                                                      item.container_unit ?? t('unit.container'),
+                                                                  ),
                                                               })
                                                             : ''}
                                                     </span>
@@ -460,10 +464,15 @@ function InventoryCount({ onClose }) {
                                                             value={v.spare}
                                                             placeholder="0"
                                                             onChange={(e) => setValue(item.id, 'spare', e.target.value)}
-                                                            aria-label={t('count.sealedAria', { name: item.name })}
+                                                            aria-label={t('count.sealedAria', {
+                                                                name: displayName('inventoryItem', item.name),
+                                                            })}
                                                         />
                                                         <span className="ic-unit">
-                                                            {item.container_unit ?? t('unit.container')}
+                                                            {displayName(
+                                                                'unit',
+                                                                item.container_unit ?? t('unit.container'),
+                                                            )}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -486,9 +495,13 @@ function InventoryCount({ onClose }) {
                                                                 ? setWeight(item.id, e.target.value)
                                                                 : setValue(item.id, 'quantity', e.target.value)
                                                         }
-                                                        aria-label={t('count.qtyAria', { name: item.name })}
+                                                        aria-label={t('count.qtyAria', {
+                                                            name: displayName('inventoryItem', item.name),
+                                                        })}
                                                     />
-                                                    <span className="ic-unit">{item.count_unit}</span>
+                                                    <span className="ic-unit">
+                                                        {displayName('unit', item.count_unit)}
+                                                    </span>
                                                     {/* 저울 최대 무게를 넘는 통(거의 가득 찬 통)은 잴 수 없다. */}
                                                     {item.measure_mode === 'weight' && (
                                                         <button
@@ -510,7 +523,7 @@ function InventoryCount({ onClose }) {
                                                 item.measure_mode === 'pack' &&
                                                 per &&
                                                 per !== 1
-                                                    ? `≈ ${formatNumber(Math.round(qty * per))}${item.base_unit}`
+                                                    ? `≈ ${formatNumber(Math.round(qty * per))}${displayName('unit', item.base_unit)}`
                                                     : ''}
                                                 {item.measure_mode === 'weight' && v.over
                                                     ? item.tare_g != null

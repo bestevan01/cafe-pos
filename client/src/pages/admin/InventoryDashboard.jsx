@@ -11,6 +11,7 @@ import { socket, onResync } from '../../utils/socket';
 import { useNotification } from '../../hooks/useNotification';
 import { useAdminView } from '../../hooks/useAdminView';
 import InventoryItems from './InventoryItems';
+import { displayName } from '../../i18n/contentNames';
 
 /** 서버가 'YYYY-MM-DD' 문자열로 준다. new Date(문자열)은 UTC로 해석돼 하루 밀리므로 직접 쪼갠다. */
 const weekdayOf = (/** @type {string} */ ds) => {
@@ -44,7 +45,7 @@ function remainText(r) {
     if (r.measure_mode === 'weight') {
         // 저울이 넘친 통은 '이 이상'이다(저울 최대 무게를 넘어 잴 수 없었다).
         const more = r.at_least ? i18n.t('inventory:dash.atLeastSuffix') : '';
-        const unit = r.container_unit ?? i18n.t('inventory:unit.container');
+        const unit = displayName('unit', r.container_unit ?? i18n.t('inventory:unit.container'));
         if (r.tare_missing) {
             return i18n.t('inventory:remain.tareMissing', { qty: num(r.quantity), more, unit });
         }
@@ -52,13 +53,16 @@ function remainText(r) {
             Number(r.spare_count) > 0 ? i18n.t('inventory:remain.spare', { qty: num(r.spare_count), unit }) : '';
         return `${num(r.net)}g${more}${spare}`;
     }
-    if (r.measure_mode === 'each') return `${num(r.quantity)}${r.count_unit}`;
+    if (r.measure_mode === 'each') return `${num(r.quantity)}${displayName('unit', r.count_unit)}`;
 
     // 창고 품목. 정수부가 다 찬 개수, 소수부가 쓰던 것의 남은 비율이다(서버 필드명은 unopened·opened_ratio).
     const full = Number(r.unopened ?? 0);
     const ratio = Number(r.opened_ratio ?? 0);
     const using = ratio > 0 ? i18n.t('inventory:remain.using', { percent: Math.round(ratio * 100) }) : '';
-    if (full > 0) return using ? `${num(full)}${r.count_unit} + ${using}` : `${num(full)}${r.count_unit}`;
+    if (full > 0)
+        return using
+            ? `${num(full)}${displayName('unit', r.count_unit)} + ${using}`
+            : `${num(full)}${displayName('unit', r.count_unit)}`;
     return using ? i18n.t('inventory:remain.noSpareUsing', { using }) : i18n.t('inventory:remain.none');
 }
 
@@ -182,7 +186,7 @@ function InventoryDashboard({ onBack }) {
                     <div className="inv-low">
                         {low.map((/** @type {any} */ r) => (
                             <span className="inv-low-chip" key={r.item_id ?? r.item_label}>
-                                {r.item_label} {remainText(r)}
+                                {displayName('inventoryItem', r.item_label)} {remainText(r)}
                             </span>
                         ))}
                     </div>
@@ -206,20 +210,20 @@ function InventoryDashboard({ onBack }) {
                             <p className="inv-group-name">{name}</p>
                             {list.map((/** @type {any} */ r) => (
                                 <div className={`inv-row ${r.is_low ? 'low' : ''}`} key={r.item_id ?? r.item_label}>
-                                    <span className="inv-label">{r.item_label}</span>
+                                    <span className="inv-label">{displayName('inventoryItem', r.item_label)}</span>
                                     <span className="inv-amount">
                                         {remainText(r)}
                                         {r.measure_mode === 'weight' && r.total_ratio != null && (
                                             <span className="inv-ratio">
                                                 ({num(r.total_ratio)}
-                                                {r.container_unit ?? t('unit.container')}
+                                                {displayName('unit', r.container_unit ?? t('unit.container'))}
                                                 {r.at_least ? t('dash.atLeastSuffix') : ''})
                                             </span>
                                         )}
                                         {r.measure_mode === 'pack' && r.amount != null && (
                                             <span className="inv-ratio">
                                                 ({num(r.amount)}
-                                                {r.base_unit})
+                                                {displayName('unit', r.base_unit)})
                                             </span>
                                         )}
                                     </span>
@@ -271,7 +275,7 @@ function InventoryDashboard({ onBack }) {
                             <div className="inv-hist-body">
                                 {c.items.map((/** @type {any} */ r, /** @type {number} */ i) => (
                                     <div className={`inv-row ${r.is_low ? 'low' : ''}`} key={i}>
-                                        <span className="inv-label">{r.item_label}</span>
+                                        <span className="inv-label">{displayName('inventoryItem', r.item_label)}</span>
                                         {/* 현재 재고와 같은 표현을 쓴다(저울은 빈 통 무게를 뺀 순 무게). */}
                                         <span className="inv-amount">{remainText(r)}</span>
                                     </div>

@@ -11,6 +11,8 @@ import { useNotification } from '../../hooks/useNotification';
 import { useDragSort } from '../../hooks/useDragSort';
 import SlotSchedule from '../../components/SlotSchedule';
 import HygieneGuideEditor from '../../components/HygieneGuideEditor';
+import TranslationInputs from '../../components/TranslationInputs';
+import { displayName } from '../../i18n/contentNames';
 
 // axios에 전역 인증 인터셉터가 없어 호출마다 헤더를 붙인다(다른 관리자 화면과 동일).
 // 컴포넌트 밖에 두는 이유: 안에 두면 매 렌더마다 새 함수가 되어 useCallback 의존성이 흔들린다.
@@ -118,6 +120,21 @@ function HygieneItems({ onBack }) {
         }
     };
 
+    /** 번역 저장. 화면을 먼저 바꾸고 실패하면 다시 불러온다. @param {any} item @param {{en?: string, vi?: string}} patch */
+    const saveTranslation = async (item, patch) => {
+        const body = {
+            ...(patch.en === undefined ? {} : { label_en: patch.en }),
+            ...(patch.vi === undefined ? {} : { label_vi: patch.vi }),
+        };
+        setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, ...body } : i)));
+        try {
+            await axios.patch(`/api/admin/hygiene/items/${item.id}`, body, authCfg());
+        } catch {
+            notify(t('items.saveFailed'), { icon: '⚠️' });
+            load();
+        }
+    };
+
     const addItem = async () => {
         const label = draft.label.trim();
         if (!label) return notify(t('items.labelRequired'), { icon: '⚠️' });
@@ -132,7 +149,7 @@ function HygieneItems({ onBack }) {
 
     /** @param {any} item */
     const retire = async (item) => {
-        const ok = await confirm(t('items.retireConfirm', { label: item.label }), {
+        const ok = await confirm(t('items.retireConfirm', { label: displayName('hygieneItem', item.label) }), {
             title: t('items.retireTitle'),
             confirmText: t('items.retire'),
             danger: true,
@@ -159,7 +176,7 @@ function HygieneItems({ onBack }) {
     return (
         <StatsLayout title={t('items.title')} onBack={onBack} actions={<AdminUserMenu />}>
             <style>{`
-                .hyg-row { display: grid; grid-template-columns: 26px 108px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color, #eee); background: var(--card-bg, #fff); }
+                .hyg-row { display: grid; grid-template-columns: 26px max-content minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color, #eee); background: var(--card-bg, #fff); }
                 /* 잡은 행은 공중에 뜬 것처럼 보여야 어디로 가고 있는지 눈으로 쫓을 수 있다.
                    변형(translateY)은 훅이 직접 넣는다 — position/z-index가 있어야 다른 행 위로 올라온다. */
                 .hyg-row.dragging {
@@ -174,10 +191,11 @@ function HygieneItems({ onBack }) {
                 .hyg-row:last-child { border-bottom: none; }
                 /* input과 select의 브라우저 기본 높이가 달라, height로 고정하고 폰트를 상속시킨다. */
                 .hyg-input { height: 34px; padding: 0 10px; font-family: inherit; font-size: .92rem; line-height: normal; border: 1px solid var(--border-color, #ddd); border-radius: 8px; background: var(--bg-color, #fff); color: var(--text-primary, #222); box-sizing: border-box; width: 100%; }
+                select.hyg-input { width: auto; min-width: 108px; }
                 .hyg-actions { display: flex; gap: 4px; align-items: center; }
                 /* 추가 줄은 목록 행이 아니라 입력 폼이다. 위 행들의 손잡이 열에 맞추려고 왼쪽을 비워두면
                    빈 공간만 남고 입력칸이 좁아진다. 점선으로 이미 구분되니 열을 맞추지 않는다. */
-                .hyg-add { display: grid; grid-template-columns: 108px minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-color, #ddd); }
+                .hyg-add { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-color, #ddd); }
                 /* 첫 항목을 만들 때는 위에 맞출 목록이 없다. 손잡이 자리를 빼고 왼쪽으로 붙인다. */
                 .hyg-retired { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-color, #eee); color: var(--text-secondary, #888); }
                 .hyg-retired:last-child { border-bottom: none; }
@@ -188,7 +206,8 @@ function HygieneItems({ onBack }) {
                     /* 좁은 화면에서는 분류·문구를 세로로 쌓고 버튼 줄을 따로 둔다. */
                     .hyg-row { grid-template-columns: 26px minmax(0, 1fr); gap: 6px 10px; }
                     .hyg-add { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-                    .hyg-row > .hyg-grip { grid-row: span 3; align-self: center; }
+                    .hyg-row > select.hyg-input, .hyg-add > select.hyg-input { width: 100%; }
+                    .hyg-row > .hyg-grip { grid-row: span 4; align-self: center; }
                     .hyg-actions { justify-content: flex-end; }
                 }
             `}</style>
@@ -245,6 +264,13 @@ function HygieneItems({ onBack }) {
                                     onChange={(e) => editField(item.id, 'label', e.target.value)}
                                     onBlur={() => saveField(item, 'label')}
                                     aria-label={t('items.labelAria')}
+                                />
+                                <TranslationInputs
+                                    name={item.label}
+                                    en={item.label_en}
+                                    vi={item.label_vi}
+                                    maxLength={200}
+                                    onSave={(patch) => void saveTranslation(item, patch)}
                                 />
                                 <div className="hyg-actions">
                                     <Button variant="danger" size="sm" onClick={() => retire(item)}>
@@ -306,7 +332,7 @@ function HygieneItems({ onBack }) {
                     {retired.map((item) => (
                         <div className="hyg-retired" key={item.id}>
                             <span>
-                                {hygieneCategoryLabel(item.category)} · {item.label}
+                                {hygieneCategoryLabel(item.category)} · {displayName('hygieneItem', item.label)}
                             </span>
                             <Button variant="secondary" size="sm" onClick={() => restore(item)}>
                                 {t('items.restore')}

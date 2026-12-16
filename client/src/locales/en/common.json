@@ -115,5 +115,12 @@
     "hour": "{{hour}}:00",
     "year": "{{n}}",
     "day": "{{n}}"
+  },
+  "translations": {
+    "toggle": "Names in other languages",
+    "aria": "Names in other languages for {{name}}",
+    "en": "English (empty = Korean)",
+    "vi": "Vietnamese (empty = Korean)",
+    "saveFailed": "Could not save the translation."
   }
 }

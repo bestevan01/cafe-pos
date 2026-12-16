@@ -10,6 +10,8 @@ const pool = require('../config/db');
 /** 키 목록. 아무 키나 받지 않도록 여기서 정한다. */
 const KEYS = {
     hygieneGuide: { key: 'hygiene_guide', max: 1000 },
+    hygieneGuideEn: { key: 'hygiene_guide_en', max: 2000 },
+    hygieneGuideVi: { key: 'hygiene_guide_vi', max: 2000 },
     // 재고 조사에 쓰는 저울의 최대 측정 무게(g). 이보다 무거운 통은 '이 이상'으로 기록한다.
     scaleMaxG: { key: 'scale_max_g', max: 10 },
 };

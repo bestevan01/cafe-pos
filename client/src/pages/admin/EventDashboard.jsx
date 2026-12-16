@@ -8,6 +8,8 @@ import AdminUserMenu from '../../components/AdminUserMenu';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import { useNotification } from '../../hooks/useNotification';
+import TranslationInputs from '../../components/TranslationInputs';
+import { displayName } from '../../i18n/contentNames';
 
 /**
  * @param {object} props
@@ -24,6 +26,9 @@ function EventDashboard({ onBack }) {
     const [menuList, setMenuList] = useState(/** @type {import('../../types').Menu[]} */ ([]));
 
     const [newEventName, setNewEventName] = useState('');
+    const [newNameEn, setNewNameEn] = useState('');
+    const [newNameVi, setNewNameVi] = useState('');
+    const [showTranslations, setShowTranslations] = useState(false);
     const [newEventType, setNewEventType] = useState('free');
     const [newDiscountAmount, setNewDiscountAmount] = useState('');
 
@@ -101,6 +106,8 @@ function EventDashboard({ onBack }) {
 
         const newEventData = {
             name: newEventName,
+            name_en: newNameEn,
+            name_vi: newNameVi,
             type: newEventType,
             discount_amount: newEventType === 'free' ? 0 : Number(newDiscountAmount),
             daily_limit: hasDailyLimit ? Number(dailyLimitQty) : null,
@@ -113,6 +120,9 @@ function EventDashboard({ onBack }) {
             if (res.data.success) {
                 await fetchEvents();
                 setNewEventName('');
+                setNewNameEn('');
+                setNewNameVi('');
+                setShowTranslations(false);
                 setNewDiscountAmount('');
                 setHasDailyLimit(false);
                 setDailyLimitQty('');
@@ -133,6 +143,20 @@ function EventDashboard({ onBack }) {
             await fetchEvents();
         } catch {
             notify(t('events.statusFailed'), { icon: '⚠️' });
+        }
+    };
+
+    /** 이벤트 이름의 번역 저장. @param {string} id @param {{en?: string, vi?: string}} patch */
+    const saveTranslation = async (id, patch) => {
+        try {
+            await axios.patch(
+                `/api/events/${id}/translations`,
+                { name_en: patch.en, name_vi: patch.vi },
+                getAuthHeader(),
+            );
+            await fetchEvents();
+        } catch {
+            notify(i18n.t('common:translations.saveFailed'), { icon: '⚠️' });
         }
     };
 
@@ -223,13 +247,17 @@ function EventDashboard({ onBack }) {
                 .btn-toggle { padding: 8px 15px; border: none; border-radius: 20px; font-weight: bold; cursor: pointer; color: white; transition: background-color 0.2s, transform 0.1s; }
                 .btn-toggle.active { background-color: var(--success); }
                 .btn-toggle.inactive { background-color: var(--neutral); }
+                .tr-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 4px; margin-bottom: 8px; background: none; border: none; border-bottom: 1px dashed var(--border-color, #ccc); color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+                .tr-fields { flex-direction: column; padding-bottom: 12px; border-bottom: 1px dashed var(--border-color, #ccc); }
+                .tr-fields .form-input { flex: none; width: 100%; box-sizing: border-box; }
+                .event-item .action-buttons { flex-wrap: wrap; justify-content: flex-end; }
                 .btn-toggle:active { transform: scale(0.95); }
 
                 @media (max-width: 768px) {
                     .header-bar { margin: -20px -20px 16px -20px; padding: 10px 20px; gap: 8px; }
                     .header-left { min-width: 0; gap: 10px; }
                     .event-item { flex-direction: column; align-items: flex-start; }
-                    .action-buttons { width: 100%; justify-content: flex-end; margin-top: 10px; }
+                    .action-buttons { width: 100%; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
                     .form-row { flex-direction: column; align-items: stretch !important; height: auto !important; min-height: auto !important; }
                     .form-select, .form-input { flex: none !important; width: 100% !important; margin-bottom: 5px; }
                     .btn-add { width: 100%; margin-left: 0; margin-top: 5px; }
@@ -279,6 +307,36 @@ function EventDashboard({ onBack }) {
                         />
                     )}
                 </div>
+
+                <button
+                    type="button"
+                    className="tr-toggle"
+                    aria-expanded={showTranslations}
+                    onClick={() => setShowTranslations((v) => !v)}
+                >
+                    <span>{t('menu.translationsToggle')}</span>
+                    <span aria-hidden="true">{showTranslations ? '▲' : '▼'}</span>
+                </button>
+                {showTranslations && (
+                    <div className="form-row tr-fields">
+                        <input
+                            type="text"
+                            className="form-input"
+                            placeholder={t('menu.nameEnPlaceholder')}
+                            value={newNameEn}
+                            maxLength={255}
+                            onChange={(e) => setNewNameEn(e.target.value)}
+                        />
+                        <input
+                            type="text"
+                            className="form-input"
+                            placeholder={t('menu.nameViPlaceholder')}
+                            value={newNameVi}
+                            maxLength={255}
+                            onChange={(e) => setNewNameVi(e.target.value)}
+                        />
+                    </div>
+                )}
 
                 {/* 🌟 특정 메뉴만 적용 체크박스 및 메뉴 선택 창 */}
                 <div className="form-row" style={{ marginBottom: hasTargetMenu ? '5px' : '15px' }}>
@@ -360,7 +418,7 @@ function EventDashboard({ onBack }) {
                         <div key={ev.id} className="event-item">
                             <div className="event-info">
                                 <div className="event-name">
-                                    {ev.name}
+                                    {displayName('event', ev.name)}
                                     <span className={`badge ${ev.type === 'free' ? 'badge-free' : 'badge-discount'}`}>
                                         {ev.type === 'free'
                                             ? t('events.badgeFree')
@@ -388,6 +446,13 @@ function EventDashboard({ onBack }) {
                             </div>
 
                             <div className="action-buttons">
+                                <TranslationInputs
+                                    name={ev.name}
+                                    en={ev.name_en}
+                                    vi={ev.name_vi}
+                                    maxLength={255}
+                                    onSave={(patch) => void saveTranslation(ev.id, patch)}
+                                />
                                 <button
                                     onClick={() => toggleEventStatus(ev.id)}
                                     className={`btn-toggle ${ev.is_active ? 'active' : 'inactive'}`}

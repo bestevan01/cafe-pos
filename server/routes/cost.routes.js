@@ -5,6 +5,7 @@ const { authenticateToken, requireAdmin } = require('../middlewares/auth');
 const debugInfo = require('../utils/debugInfo');
 
 const { fail } = require('../utils/apiError');
+const { cleanTranslation, appendTranslations } = require('../utils/translation');
 // 이 라우터의 모든 엔드포인트는 관리자 전용
 router.use(authenticateToken, requireAdmin);
 
@@ -43,8 +44,16 @@ router.post('/ingredients', async (req, res) => {
     }
     try {
         const [result] = await pool.query(
-            'INSERT INTO ingredients (name, purchase_price, purchase_amount, unit, category) VALUES (?, ?, ?, ?, ?)',
-            [name, purchase_price, purchase_amount, unit, normalizeCategory(category)],
+            'INSERT INTO ingredients (name, name_en, name_vi, purchase_price, purchase_amount, unit, category) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+                name,
+                cleanTranslation(req.body.name_en, 100),
+                cleanTranslation(req.body.name_vi, 100),
+                purchase_price,
+                purchase_amount,
+                unit,
+                normalizeCategory(category),
+            ],
         );
         res.json({ success: true, id: result.insertId });
     } catch (/** @type {any} */ err) {
@@ -65,6 +74,7 @@ router.patch('/ingredients/:id', async (req, res) => {
         fields.push('name = ?');
         values.push(name);
     }
+    appendTranslations(req.body, ['name_en', 'name_vi'], 100, fields, values);
     if (category !== undefined) {
         fields.push('category = ?');
         values.push(normalizeCategory(category));

@@ -13,6 +13,7 @@ import { oldestFirst } from '../../utils/orderCardOrder';
 import { useNotification } from '../../hooks/useNotification';
 import { groupByCategory, allowsShot } from '../../utils/menuCategories';
 import QuantityKeypad from '../../components/QuantityKeypad';
+import { displayName } from '../../i18n/contentNames';
 
 function Cashier({ onlyOrder = false, isCashier = false }) {
     const { t } = useTranslation('pos');
@@ -1027,7 +1028,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                             className={`event-chip ${selectedEventId === ev.id ? 'active' : ''} ${isSoldOut ? 'soldout' : ''}`}
                                             disabled={isSoldOut}
                                         >
-                                            {ev.name}
+                                            {displayName('event', ev.name)}
                                             {/* 남은 수량 표시 (무제한이면 안 보여줌) */}
                                             {remaining !== null && remaining > 0
                                                 ? t('cashier.eventRemaining', { count: remaining })
@@ -1053,7 +1054,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                                         marginTop: '4px',
                                     }}
                                 >
-                                    {t('cashier.eventApplied', { name: selectedEvent.name })}
+                                    {t('cashier.eventApplied', { name: displayName('event', selectedEvent.name) })}
                                 </span>
                             )}
                         </div>

@@ -21,6 +21,9 @@ function HygieneGuideEditor() {
     const { notify } = useNotification();
     const [value, setValue] = useState('');
     const [saved, setSaved] = useState('');
+    const [tr, setTr] = useState({ en: '', vi: '' });
+    const [savedTr, setSavedTr] = useState({ en: '', vi: '' });
+    const [showTr, setShowTr] = useState(false);
     const [meta, setMeta] = useState(/** @type {{updated_at?: string, updated_by_name?: string}|null} */ (null));
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -30,6 +33,9 @@ function HygieneGuideEditor() {
             const res = await axios.get('/api/admin/hygiene/guide', authCfg());
             setValue(res.data.value ?? '');
             setSaved(res.data.value ?? '');
+            const next = { en: res.data.value_en ?? '', vi: res.data.value_vi ?? '' };
+            setTr(next);
+            setSavedTr(next);
             setMeta(res.data.value ? res.data : null);
         } catch {
             notify(i18n.t('hygiene:guide.loadFailed'), { icon: '⚠️', dedupeKey: 'load-hygiene-guide' });
@@ -46,7 +52,7 @@ function HygieneGuideEditor() {
     const save = async () => {
         setSaving(true);
         try {
-            await axios.put('/api/admin/hygiene/guide', { value }, authCfg());
+            await axios.put('/api/admin/hygiene/guide', { value, value_en: tr.en, value_vi: tr.vi }, authCfg());
             notify(value.trim() ? t('guide.saved') : t('guide.cleared'), { icon: '✅' });
             await load();
         } catch (/** @type {any} */ err) {
@@ -56,7 +62,7 @@ function HygieneGuideEditor() {
         }
     };
 
-    const dirty = value.trim() !== saved.trim();
+    const dirty = value.trim() !== saved.trim() || tr.en !== savedTr.en || tr.vi !== savedTr.vi;
 
     return (
         <StatCard
@@ -80,6 +86,34 @@ function HygieneGuideEditor() {
                 onChange={(e) => setValue(e.target.value)}
                 placeholder={t('guide.placeholder')}
             />
+            <button
+                type="button"
+                className="ti-toggle"
+                style={{ marginTop: 8 }}
+                aria-expanded={showTr}
+                onClick={() => setShowTr((v) => !v)}
+            >
+                🌐 {tc('translations.toggle')}
+            </button>
+            {showTr && (
+                <>
+                    <p className="hg-hint">{t('guide.translationsHint')}</p>
+                    {
+                        /** @type {const} */ (['en', 'vi']).map((lang) => (
+                            <textarea
+                                key={lang}
+                                className="hg-text"
+                                style={{ marginBottom: 6 }}
+                                value={tr[lang]}
+                                maxLength={2000}
+                                onChange={(e) => setTr((prev) => ({ ...prev, [lang]: e.target.value }))}
+                                placeholder={tc(`translations.${lang}`)}
+                                aria-label={tc(`translations.${lang}`)}
+                            />
+                        ))
+                    }
+                </>
+            )}
             <div className="hg-foot">
                 <span className="hg-count">{value.length} / 1000</span>
                 <Button onClick={save} disabled={saving || !dirty}>

@@ -195,5 +195,6 @@
   "alert_not_registered": "Thông báo chưa được đăng ký.",
   "alert_duplicate": "Bỏ qua vì nội dung giống lần trước.",
   "alert_nothing": "Không có nội dung để thông báo.",
-  "menu_order_save_failed": "Đã xảy ra lỗi khi lưu thứ tự."
+  "menu_order_save_failed": "Đã xảy ra lỗi khi lưu thứ tự.",
+  "translations_load_failed": "Không tải được bản dịch."
 }

@@ -31,6 +31,7 @@ import { suppressAutoPasskeyOnce } from './utils/loginMemory';
 import LanguageSubmenu from './components/LanguageSubmenu';
 import i18n, { applyLanguage } from './i18n';
 import { setMenuTranslations, clearMenuTranslations, useMenuTranslationsVersion } from './i18n/menuNames';
+import { setContentTranslations, clearContentTranslations, useContentTranslationsVersion } from './i18n/contentNames';
 import { DEFAULT_LANGUAGE, detectDeviceLanguage } from './i18n/languages';
 
 // 토큰은 멀쩡한데 소켓 핸드셰이크만 계속 거부당할 때 재연결을 몇 번까지 시도할지.
@@ -87,9 +88,11 @@ function App() {
     // 로그인한 뒤에는 계정에 저장된 언어를 쓴다. 로그아웃하면 다시 기기 언어로 돌아간다.
     // 메뉴 이름 번역이 채워지거나 바뀌면 화면 전체를 다시 그려 새 이름으로 바꾼다.
     useMenuTranslationsVersion();
+    useContentTranslationsVersion();
     useEffect(() => {
         if (!auth.isLoggedIn) {
             clearMenuTranslations();
+            clearContentTranslations();
             return undefined;
         }
         const load = async () => {
@@ -102,10 +105,24 @@ function App() {
                 // 번역은 덤이다. 못 불러오면 한국어 이름으로 보인다.
             }
         };
+        // 이벤트·점검 항목·재고 품목·회차 이름의 번역 (i18n/contentNames.js).
+        const loadContent = async () => {
+            try {
+                const res = await axios.get('/api/translations', {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+                });
+                setContentTranslations(res.data);
+            } catch {
+                // 번역은 덤이다. 못 불러오면 한국어 이름으로 보인다.
+            }
+        };
         void load();
+        void loadContent();
         socket.on('menu_updated', load);
+        socket.on('translations_updated', loadContent);
         return () => {
             socket.off('menu_updated', load);
+            socket.off('translations_updated', loadContent);
         };
     }, [auth.isLoggedIn]);
 
