@@ -11,8 +11,9 @@ import { useTranslation } from 'react-i18next';
  * @param {string|null|undefined} props.vi
  * @param {(patch: {en?: string, vi?: string}) => void} props.onSave
  * @param {number} [props.maxLength]
+ * @param {boolean} [props.compact]  좁은 칸: 안내 문구를 언어 이름만 보인다
  */
-function TranslationInputs({ name, en, vi, onSave, maxLength = 100 }) {
+function TranslationInputs({ name, en, vi, onSave, maxLength = 100, compact = false }) {
     const { t } = useTranslation('common');
     const [open, setOpen] = useState(false);
     const values = { en: en ?? '', vi: vi ?? '' };
@@ -41,7 +42,7 @@ function TranslationInputs({ name, en, vi, onSave, maxLength = 100 }) {
                                 className="ti-input"
                                 defaultValue={values[lang]}
                                 maxLength={maxLength}
-                                placeholder={t(`translations.${lang}`)}
+                                placeholder={t(`translations.${lang}${compact ? 'Short' : ''}`)}
                                 aria-label={`${name} — ${t(`translations.${lang}`)}`}
                                 onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                                 onBlur={(e) => {

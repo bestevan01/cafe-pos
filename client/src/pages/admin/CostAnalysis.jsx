@@ -343,10 +343,14 @@ function CostAnalysis({ onBack }) {
                 .cost-input.name { width: 130px; text-align: left; }
                 .cost-input.unit { width: 64px; text-align: center; }
                 .cost-input.cat { width: 86px; text-align: center; }
-                .ing-tr { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; width: 130px; }
-                .ing-tr .ti-panel { flex-direction: column; flex-wrap: nowrap; }
-                .ing-tr .ti-input { flex: none; width: 100%; min-width: 0; }
-                .cost-table td { vertical-align: top; }
+                /* 이름 칸 옆에 번역 버튼, 펼친 입력칸은 그 아래 두 줄(.ti-panel은 flex-basis 100%) */
+                .ing-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 260px; }
+                .ing-name .cost-input.name { flex: 1; width: auto; }
+                .ing-name .ti-toggle { height: 32px; }
+                .ing-name .ti-panel { flex-wrap: nowrap; }
+                .ing-name .ti-input { min-width: 0; }
+                .cost-table tbody td { vertical-align: top; }
+                .cost-table tbody td.cost-unitcost { line-height: 32px; }
                 .cost-unitcost { color: var(--text-secondary, #777); font-weight: 700; }
                 .cost-nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
                 .menu-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -411,15 +415,16 @@ function CostAnalysis({ onBack }) {
                         {ingredients.map((ing) => (
                             <tr key={ing.id}>
                                 <td className="l">
-                                    <input
-                                        className="cost-input name"
-                                        value={ing.name}
-                                        onChange={(e) => editIngredientField(ing.id, 'name', e.target.value)}
-                                        onBlur={() => saveIngredient(ing)}
-                                    />
-                                    <div className="ing-tr">
+                                    <div className="ing-name">
+                                        <input
+                                            className="cost-input name"
+                                            value={ing.name}
+                                            onChange={(e) => editIngredientField(ing.id, 'name', e.target.value)}
+                                            onBlur={() => saveIngredient(ing)}
+                                        />
                                         <TranslationInputs
                                             name={ing.name}
+                                            compact
                                             en={ing.name_en}
                                             vi={ing.name_vi}
                                             onSave={(patch) => void saveIngredientName(ing.id, patch)}
@@ -490,16 +495,17 @@ function CostAnalysis({ onBack }) {
                         {/* 추가 행 */}
                         <tr>
                             <td className="l">
-                                <input
-                                    className="cost-input name"
-                                    placeholder={t('cost.namePlaceholder')}
-                                    value={newIng.name}
-                                    onChange={(e) => setNewIng({ ...newIng, name: e.target.value })}
-                                />
-                                <div className="ing-tr">
+                                <div className="ing-name">
+                                    <input
+                                        className="cost-input name"
+                                        placeholder={t('cost.namePlaceholder')}
+                                        value={newIng.name}
+                                        onChange={(e) => setNewIng({ ...newIng, name: e.target.value })}
+                                    />
                                     {/* 추가 전이라 서버에 저장하지 않고 입력값만 들고 있는다 */}
                                     <TranslationInputs
                                         name={newIng.name}
+                                        compact
                                         en={newIng.name_en}
                                         vi={newIng.name_vi}
                                         onSave={(patch) =>

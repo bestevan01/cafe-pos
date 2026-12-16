@@ -119,6 +119,8 @@
     "aria": "Tên bằng ngôn ngữ khác của {{name}}",
     "en": "Tiếng Anh (trống = tiếng Hàn)",
     "vi": "Tiếng Việt (trống = tiếng Hàn)",
-    "saveFailed": "Không lưu được bản dịch."
+    "saveFailed": "Không lưu được bản dịch.",
+    "enShort": "Tiếng Anh",
+    "viShort": "Tiếng Việt"
   }
 }

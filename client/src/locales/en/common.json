@@ -121,6 +121,8 @@
     "aria": "Names in other languages for {{name}}",
     "en": "English (empty = Korean)",
     "vi": "Vietnamese (empty = Korean)",
-    "saveFailed": "Could not save the translation."
+    "saveFailed": "Could not save the translation.",
+    "enShort": "English",
+    "viShort": "Vietnamese"
   }
 }
