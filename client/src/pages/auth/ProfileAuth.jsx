@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
 import { startAuthentication, WebAuthnAbortService } from '@simplewebauthn/browser';
 import { useNotification } from '../../hooks/useNotification';
 import Button from '../../components/ui/Button';
@@ -11,6 +12,8 @@ import Button from '../../components/ui/Button';
  * @param {() => void} props.onCancel
  */
 function ProfileAuth({ currentUser, onSuccess, onCancel }) {
+    const { t } = useTranslation('auth');
+    const { t: tc } = useTranslation('common');
     const { notify } = useNotification();
     const [password, setPassword] = useState('');
     const formRef = useRef(/** @type {HTMLFormElement|null} */ (null));
@@ -43,7 +46,7 @@ function ProfileAuth({ currentUser, onSuccess, onCancel }) {
                 onSuccess();
             }
         } catch {
-            notify('비밀번호가 일치하지 않습니다.', { icon: '⚠️' });
+            notify(t('profileAuth.mismatch'), { icon: '⚠️' });
         }
     };
 
@@ -81,12 +84,12 @@ function ProfileAuth({ currentUser, onSuccess, onCancel }) {
                 if (verificationResp.data.username === currentUser.username) {
                     onSuccess();
                 } else {
-                    notify('현재 로그인된 계정의 패스키가 아닙니다.', { icon: '⚠️' });
+                    notify(t('profileAuth.notMyPasskey'), { icon: '⚠️' });
                 }
             }
         } catch (/** @type {any} */ err) {
             console.error(err);
-            notify('패스키 인증 실패', { icon: '⚠️' });
+            notify(t('profileAuth.passkeyFailed'), { icon: '⚠️' });
         }
     };
 
@@ -141,11 +144,11 @@ function ProfileAuth({ currentUser, onSuccess, onCancel }) {
             </style>
 
             <div className="auth-modal">
-                <h2 className="auth-title">🔒 보안 인증</h2>
+                <h2 className="auth-title">{t('profileAuth.title')}</h2>
                 <p className="auth-desc">
-                    개인정보를 수정하려면
+                    {t('profileAuth.desc1')}
                     <br />
-                    비밀번호 또는 패스키로 인증해주세요.
+                    {t('profileAuth.desc2')}
                 </p>
 
                 <form ref={formRef} onSubmit={handlePasswordAuth} className="auth-form">
@@ -171,7 +174,7 @@ function ProfileAuth({ currentUser, onSuccess, onCancel }) {
                     <input
                         type="password"
                         name="password"
-                        placeholder="비밀번호 입력"
+                        placeholder={t('profileAuth.passwordPlaceholder')}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="auth-input"
@@ -180,17 +183,17 @@ function ProfileAuth({ currentUser, onSuccess, onCancel }) {
                         autoFocus
                     />
                     <Button type="submit" size="lg" full>
-                        확인
+                        {tc('actions.confirm')}
                     </Button>
                 </form>
 
-                <div className="divider">또는</div>
+                <div className="divider">{t('login.or')}</div>
 
                 <button onClick={handlePasskeyAuth} className="auth-btn btn-passkey">
-                    🔑 패스키로 인증
+                    {t('profileAuth.passkey')}
                 </button>
                 <Button onClick={onCancel} variant="secondary" size="lg" full>
-                    취소
+                    {tc('actions.cancel')}
                 </Button>
             </div>
         </div>

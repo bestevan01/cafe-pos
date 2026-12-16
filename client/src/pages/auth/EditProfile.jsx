@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '../../i18n/apiError';
+import { formatDate } from '../../i18n/format';
 import ThemeToggle from '../../components/ThemeToggle';
 import { startRegistration, WebAuthnAbortService } from '@simplewebauthn/browser';
 import { useNotification } from '../../hooks/useNotification';
@@ -13,6 +16,8 @@ import { isStrongPassword } from '../../utils/passwordPolicy';
  * @param {() => void} props.onLogout
  */
 function EditProfile({ onBack, onLogout }) {
+    const { t } = useTranslation('auth');
+    const { t: tc } = useTranslation('common');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -60,7 +65,7 @@ function EditProfile({ onBack, onLogout }) {
                 const res = await axios.get(`/api/passkeys?userId=${userId}`, getAuthHeader());
                 setPasskeys(res.data);
             } catch {
-                notify('패스키 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', {
+                notify(t('edit.passkeyListFailed'), {
                     icon: '⚠️',
                     dedupeKey: 'load-passkey',
                 });
@@ -83,12 +88,10 @@ function EditProfile({ onBack, onLogout }) {
     }, [user.id, fetchPasskeys, prefetchRegisterOptions]);
 
     const handleChangePassword = async () => {
-        if (!pwForm.newPassword || !pwForm.confirmPassword) return notify('모든 빈칸을 채워주세요.', { icon: '⚠️' });
-        if (pwForm.newPassword !== pwForm.confirmPassword)
-            return notify('새 비밀번호가 일치하지 않습니다.', { icon: '⚠️' });
-        if (!isStrongPassword(pwForm.newPassword))
-            return notify('비밀번호는 8자 이상이며 영문·숫자·특수문자를 모두 포함해야 합니다.', { icon: '⚠️' });
-        if (!(await confirm('비밀번호를 변경하시겠습니까?', { confirmText: '변경' }))) return;
+        if (!pwForm.newPassword || !pwForm.confirmPassword) return notify(t('edit.fillAll'), { icon: '⚠️' });
+        if (pwForm.newPassword !== pwForm.confirmPassword) return notify(t('edit.newMismatch'), { icon: '⚠️' });
+        if (!isStrongPassword(pwForm.newPassword)) return notify(t('password.policy'), { icon: '⚠️' });
+        if (!(await confirm(t('edit.confirmChange'), { confirmText: t('edit.change') }))) return;
 
         try {
             const res = await axios.patch(
@@ -100,12 +103,12 @@ function EditProfile({ onBack, onLogout }) {
             );
 
             if (res.data.success) {
-                notify('비밀번호가 성공적으로 변경되었습니다.', { icon: '✅' });
+                notify(t('edit.changed'), { icon: '✅' });
                 setPwForm({ newPassword: '', confirmPassword: '' });
                 setIsChangingPassword(false);
             }
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '비밀번호 변경 실패', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('edit.changeFailed')), { icon: '⚠️' });
         }
     };
 
@@ -120,7 +123,7 @@ function EditProfile({ onBack, onLogout }) {
                 const resp = await axios.get(`/api/passkey/register-options?userId=${user.id}`, getAuthHeader());
                 options = resp.data;
             } catch {
-                notify('패스키 등록에 실패했습니다.', { icon: '⚠️' });
+                notify(t('edit.passkeyRegisterFailed'), { icon: '⚠️' });
                 return;
             }
         }
@@ -133,8 +136,9 @@ function EditProfile({ onBack, onLogout }) {
         } catch (/** @type {any} */ error) {
             console.error('패스키 등록 오류:', error.name, error.message); // 진단용(NotAllowedError 포함)
             void prefetchRegisterOptions(user.id); // 다음 시도용 새 옵션 준비
-            if (error.name === 'InvalidStateError') notify('이미 등록된 기기입니다!', { icon: '⚠️' });
-            else if (error.name !== 'NotAllowedError') notify('등록 오류: ' + error.message, { icon: '⚠️' });
+            if (error.name === 'InvalidStateError') notify(t('edit.alreadyRegistered'), { icon: '⚠️' });
+            else if (error.name !== 'NotAllowedError')
+                notify(t('edit.registerError', { message: error.message }), { icon: '⚠️' });
             return;
         }
 
@@ -149,12 +153,12 @@ function EditProfile({ onBack, onLogout }) {
             );
 
             if (verificationResp.data.success) {
-                notify('기기가 등록되었습니다.', { icon: '✅' });
+                notify(t('edit.deviceRegistered'), { icon: '✅' });
                 await fetchPasskeys(user.id);
             }
         } catch (/** @type {any} */ error) {
             console.error(error);
-            notify('패스키 등록에 실패했습니다.', { icon: '⚠️' });
+            notify(t('edit.passkeyRegisterFailed'), { icon: '⚠️' });
         } finally {
             void prefetchRegisterOptions(user.id); // 다음 시도용 새 옵션 준비
         }
@@ -163,19 +167,19 @@ function EditProfile({ onBack, onLogout }) {
     /** @param {string} credentialId */
     const handleDeletePasskey = async (credentialId) => {
         if (
-            !(await confirm('정말 이 기기를 삭제하시겠습니까?', {
-                title: '기기 삭제',
-                confirmText: '삭제',
+            !(await confirm(t('edit.confirmDeleteDevice'), {
+                title: t('edit.deleteDeviceTitle'),
+                confirmText: tc('actions.delete'),
                 danger: true,
             }))
         )
             return;
         try {
             await axios.delete(`/api/passkeys/${credentialId}`, getAuthHeader());
-            notify('삭제되었습니다.', { icon: '✅' });
+            notify(t('edit.deleted'), { icon: '✅' });
             await fetchPasskeys(user.id);
         } catch (/** @type {any} */ err) {
-            notify('삭제 실패: ' + err.message, { icon: '⚠️' });
+            notify(t('edit.deleteFailed', { message: err.message }), { icon: '⚠️' });
         }
     };
 
@@ -188,13 +192,13 @@ function EditProfile({ onBack, onLogout }) {
     /** @param {string} id */
     const handleRenamePasskey = async (id) => {
         const name = editName.trim();
-        if (!name) return notify('이름을 입력해주세요.', { icon: '⚠️' });
+        if (!name) return notify(t('edit.nameRequired'), { icon: '⚠️' });
         try {
             await axios.patch(`/api/passkeys/${id}`, { device_name: name }, getAuthHeader());
             setEditingId(null);
             await fetchPasskeys(user.id);
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '이름 변경 실패', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('edit.renameFailed')), { icon: '⚠️' });
         }
     };
 
@@ -274,11 +278,11 @@ function EditProfile({ onBack, onLogout }) {
                             void handleChangePassword();
                         }}
                     >
-                        <h2 className="ep-header">🔒 비밀번호 변경</h2>
+                        <h2 className="ep-header">{t('edit.pwTitle')}</h2>
                         <p className="ep-desc">
-                            안전한 계정 사용을 위해
+                            {t('edit.pwDesc1')}
                             <br />
-                            새로운 비밀번호를 입력해주세요.
+                            {t('edit.pwDesc2')}
                         </p>
                         {/* Safari가 '강력한 암호 자동 생성'을 제안하려면 username 컨텍스트가 필요(화면엔 숨김).
                             없으면 이 계정의 기존 저장 비밀번호 자동완성을 띄운다. */}
@@ -303,7 +307,7 @@ function EditProfile({ onBack, onLogout }) {
                         <div className="ep-row" style={{ gap: '12px', margin: '15px 0' }}>
                             <input
                                 type="password"
-                                placeholder="새 비밀번호"
+                                placeholder={t('fields.newPassword')}
                                 value={pwForm.newPassword}
                                 onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
                                 className="ep-input"
@@ -311,7 +315,7 @@ function EditProfile({ onBack, onLogout }) {
                             />
                             <input
                                 type="password"
-                                placeholder="새 비밀번호 확인"
+                                placeholder={t('fields.newPasswordConfirm')}
                                 value={pwForm.confirmPassword}
                                 onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
                                 className="ep-input"
@@ -326,7 +330,7 @@ function EditProfile({ onBack, onLogout }) {
                                 onClick={() => setIsChangingPassword(false)}
                                 style={{ flex: 1, padding: 14 }}
                             >
-                                취소
+                                {tc('actions.cancel')}
                             </Button>
                             <Button
                                 type="submit"
@@ -336,34 +340,34 @@ function EditProfile({ onBack, onLogout }) {
                                     pwForm.newPassword !== pwForm.confirmPassword
                                 }
                             >
-                                변경 저장
+                                {t('edit.pwSave')}
                             </Button>
                         </div>
                     </form>
                 ) : (
                     // 2. 메인 내 정보 화면
                     <>
-                        <h2 className="ep-header">⚙️ 내 정보 수정</h2>
+                        <h2 className="ep-header">{t('edit.title')}</h2>
                         <div className="ep-body">
                             <section className="ep-col">
-                                <h3 className="ep-col-title">👤 계정 정보</h3>
+                                <h3 className="ep-col-title">{t('edit.accountTitle')}</h3>
                                 <div className="ep-row">
-                                    <label className="ep-label">아이디</label>
+                                    <label className="ep-label">{t('edit.labelUsername')}</label>
                                     <input type="text" value={user.username} disabled className="ep-input" />
                                 </div>
                                 <div className="ep-row">
-                                    <label className="ep-label">이름</label>
+                                    <label className="ep-label">{t('edit.labelName')}</label>
                                     <input type="text" value={user.name} disabled className="ep-input" />
                                 </div>
                                 <button onClick={() => setIsChangingPassword(true)} className="btn-link">
-                                    비밀번호 변경하기 〉
+                                    {t('edit.changePassword')}
                                 </button>
                             </section>
                             <section className="ep-col">
                                 <div className="passkey-header">
-                                    <h3 className="passkey-title">🔐 패스키 관리</h3>
+                                    <h3 className="passkey-title">{t('edit.passkeyTitle')}</h3>
                                     <Button size="sm" onClick={handleRegisterPasskey}>
-                                        + 기기 등록
+                                        {t('edit.registerDevice')}
                                     </Button>
                                 </div>
                                 <div className="passkey-list">
@@ -376,7 +380,7 @@ function EditProfile({ onBack, onLogout }) {
                                                 margin: 0,
                                             }}
                                         >
-                                            등록된 기기가 없습니다.
+                                            {t('edit.noDevices')}
                                         </p>
                                     ) : (
                                         passkeys.map((key) => (
@@ -399,13 +403,13 @@ function EditProfile({ onBack, onLogout }) {
                                                                 onClick={() => handleRenamePasskey(key.id)}
                                                                 className="btn-pk-save"
                                                             >
-                                                                저장
+                                                                {tc('actions.save')}
                                                             </button>
                                                             <button
                                                                 onClick={() => setEditingId(null)}
                                                                 className="btn-pk-cancel"
                                                             >
-                                                                취소
+                                                                {tc('actions.cancel')}
                                                             </button>
                                                         </div>
                                                     </>
@@ -413,23 +417,21 @@ function EditProfile({ onBack, onLogout }) {
                                                     <>
                                                         <div>
                                                             <div className="pk-name">{key['device_name']}</div>
-                                                            <div className="pk-date">
-                                                                {new Date(key.created_at).toLocaleDateString()}
-                                                            </div>
+                                                            <div className="pk-date">{formatDate(key.created_at)}</div>
                                                         </div>
                                                         <div className="pk-actions">
                                                             <button
                                                                 onClick={() => startRename(key)}
                                                                 className="btn-pk-edit"
-                                                                aria-label="이름 변경"
+                                                                aria-label={t('edit.rename')}
                                                             >
-                                                                이름 변경{/*✏️*/}
+                                                                {t('edit.rename')}
                                                             </button>
                                                             <button
                                                                 onClick={() => handleDeletePasskey(key.id)}
                                                                 className="btn-del"
                                                             >
-                                                                삭제
+                                                                {tc('actions.delete')}
                                                             </button>
                                                         </div>
                                                     </>
@@ -442,10 +444,10 @@ function EditProfile({ onBack, onLogout }) {
                         </div>
                         <div className="footer-btns">
                             <Button variant="neutral" onClick={onBack} style={{ flex: 1, padding: 14 }}>
-                                뒤로 가기
+                                {tc('actions.back')}
                             </Button>
                             <Button variant="danger" onClick={onLogout} style={{ flex: 1, padding: 14 }}>
-                                로그아웃
+                                {tc('actions.logout')}
                             </Button>
                         </div>
                     </>

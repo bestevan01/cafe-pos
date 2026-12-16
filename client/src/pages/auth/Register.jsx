@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '../../i18n/apiError';
 import { useSystemTheme } from '../../hooks/useSystemTheme.js';
 import { useNotification } from '../../hooks/useNotification';
 import Button from '../../components/ui/Button';
@@ -12,6 +14,7 @@ import { useLanguage } from '../../hooks/useLanguage';
  * @param {() => void} props.onSwitchToLogin
  */
 function Register({ onSwitchToLogin }) {
+    const { t } = useTranslation('auth');
     const { notify } = useNotification();
     // 가입 화면에서 감지돼 보이는 언어를 새 계정의 언어로 저장한다.
     const { language } = useLanguage();
@@ -37,11 +40,11 @@ function Register({ onSwitchToLogin }) {
         e.preventDefault();
 
         if (!isStrongPassword(formData.password)) {
-            notify('비밀번호는 8자 이상이며 영문·숫자·특수문자를 모두 포함해야 합니다.', { icon: '⚠️' });
+            notify(t('password.policy'), { icon: '⚠️' });
             return;
         }
         if (formData.password !== formData.confirmPassword) {
-            notify('비밀번호가 일치하지 않습니다. 다시 확인해주세요.', { icon: '⚠️' });
+            notify(t('password.mismatch'), { icon: '⚠️' });
             return;
         }
 
@@ -51,11 +54,11 @@ function Register({ onSwitchToLogin }) {
 
             const res = await axios.post('/api/register', { ...submitData, language });
             if (res.data.success) {
-                notify(res.data.message, { icon: '✅' });
+                notify(t('register.success'), { icon: '✅' });
                 onSwitchToLogin();
             }
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '회원가입 실패', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('register.failed')), { icon: '⚠️' });
         }
     };
 
@@ -104,14 +107,14 @@ function Register({ onSwitchToLogin }) {
 
             <div className="register-card">
                 <img src="/logo.svg" alt="Baek's Cafe" className="register-logo" />
-                <h2 className="register-title">직원 회원가입</h2>
+                <h2 className="register-title">{t('register.title')}</h2>
 
                 <form onSubmit={handleSubmit} className="register-form">
                     <input
                         id="username"
                         name="username"
                         type="text"
-                        placeholder="아이디"
+                        placeholder={t('fields.username')}
                         value={formData.username}
                         onChange={handleChange}
                         className="register-input"
@@ -125,7 +128,7 @@ function Register({ onSwitchToLogin }) {
                         id="new-password"
                         name="password"
                         type="password"
-                        placeholder="비밀번호"
+                        placeholder={t('fields.password')}
                         value={formData.password}
                         onChange={handleChange}
                         className="register-input"
@@ -136,7 +139,7 @@ function Register({ onSwitchToLogin }) {
                         id="new-password-confirm"
                         name="confirmPassword"
                         type="password"
-                        placeholder="비밀번호 확인"
+                        placeholder={t('fields.passwordConfirm')}
                         value={formData.confirmPassword}
                         onChange={handleChange}
                         className="register-input"
@@ -148,7 +151,7 @@ function Register({ onSwitchToLogin }) {
                         id="name"
                         name="name"
                         type="text"
-                        placeholder="이름 (예: 홍길동)"
+                        placeholder={t('fields.namePlaceholder')}
                         value={formData.name}
                         onChange={handleChange}
                         className="register-input"
@@ -165,14 +168,14 @@ function Register({ onSwitchToLogin }) {
                             !isStrongPassword(formData.password) || formData.password !== formData.confirmPassword
                         }
                     >
-                        가입 신청
+                        {t('register.submit')}
                     </Button>
                 </form>
 
                 <div className="login-text">
-                    이미 계정이 있으신가요?
+                    {t('register.haveAccount')}
                     <span onClick={onSwitchToLogin} className="login-link">
-                        로그인하기
+                        {t('register.goLogin')}
                     </span>
                 </div>
             </div>

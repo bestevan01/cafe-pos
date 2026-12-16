@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '../../i18n/apiError';
 import { startAuthentication, WebAuthnAbortService } from '@simplewebauthn/browser';
 
 // 서버 챌린지 수명이 15분이라 그보다 넉넉히 앞서 갱신한다.
@@ -16,6 +18,8 @@ import Button from '../../components/ui/Button';
  * @param {() => void} props.onSwitchToRegister
  */
 function Login({ onLoginSuccess, onSwitchToRegister }) {
+    const { t } = useTranslation('auth');
+    const { t: tc } = useTranslation('common');
     // 접속 도메인으로 결정되므로 세션 중 바뀌지 않는다 — 상태로 둘 필요 없음
     const store = getStoreInfo();
     const [formData, setFormData] = useState({ username: '', password: '' });
@@ -95,7 +99,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
             }),
         );
         writeLastMethod(method);
-        notify(`${data.name}님, 환영합니다!`, { icon: '✅' });
+        notify(t('login.welcome', { name: data.name }), { icon: '✅' });
         onLoginSuccess(data);
     };
 
@@ -175,9 +179,8 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                 handleSuccess(res.data, 'password');
             }
         } catch (/** @type {any} */ err) {
-            if (err.code === 'ECONNABORTED')
-                notify('서버 응답이 지연되고 있어요. 잠시 후 다시 시도해주세요.', { icon: '⏳' });
-            else notify(err.response?.data?.message || '로그인 실패', { icon: '⚠️' });
+            if (err.code === 'ECONNABORTED') notify(t('login.slow'), { icon: '⏳' });
+            else notify(apiErrorMessage(err, t('login.failed')), { icon: '⚠️' });
         } finally {
             setSubmitting(false);
         }
@@ -198,7 +201,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                 const resp = await axios.get('/api/passkey/login-options');
                 options = resp.data;
             } catch {
-                if (!auto) notify('패스키 로그인 실패: 등록된 기기가 아니거나 오류가 발생했습니다.', { icon: '⚠️' });
+                if (!auto) notify(t('login.passkeyUnregistered'), { icon: '⚠️' });
                 return;
             }
         }
@@ -222,7 +225,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                 return;
             }
             console.error(error);
-            if (!auto) notify('패스키 로그인 실패: 등록된 기기가 아니거나 오류가 발생했습니다.', { icon: '⚠️' });
+            if (!auto) notify(t('login.passkeyUnregistered'), { icon: '⚠️' });
             return;
         }
 
@@ -246,7 +249,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                 notify(data.message, { icon: '⚠️' });
             } else {
                 console.error(error);
-                if (!auto) notify('패스키 로그인에 실패했습니다. 잠시 후 다시 시도해주세요.', { icon: '⚠️' });
+                if (!auto) notify(t('login.passkeyRetry'), { icon: '⚠️' });
             }
         } finally {
             setSubmitting(false);
@@ -389,7 +392,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                     </div>
                 )}
                 <img src="/logo.svg" alt="Baek's Cafe" className="login-logo" />
-                <h2 className="login-title">직원 로그인</h2>
+                <h2 className="login-title">{t('login.title')}</h2>
 
                 <form
                     ref={formRef}
@@ -402,7 +405,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                         ref={usernameRef}
                         id="username"
                         name="username"
-                        placeholder="아이디"
+                        placeholder={t('fields.username')}
                         value={formData.username}
                         onChange={handleChange}
                         className="login-input"
@@ -417,7 +420,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                         id="current-password"
                         name="password"
                         type="password"
-                        placeholder="비밀번호"
+                        placeholder={t('fields.password')}
                         value={formData.password}
                         onChange={handleChange}
                         className="login-input"
@@ -426,13 +429,13 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                         onAnimationStart={handleAutoFill}
                     />
                     <Button type="submit" size="lg" full disabled={submitting}>
-                        {submitting ? '로그인 중...' : '로그인'}
+                        {submitting ? t('login.submitting') : t('login.submit')}
                     </Button>
                 </form>
 
                 <div className="divider-container">
                     <div className="divider-line"></div>
-                    <span className="divider-text">또는</span>
+                    <span className="divider-text">{t('login.or')}</span>
                     <div className="divider-line"></div>
                 </div>
 
@@ -445,11 +448,11 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                     className="login-passkey"
                     disabled={submitting}
                 >
-                    패스키(지문/FaceID)로 로그인
+                    {t('login.passkey')}
                 </Button>
 
                 <button type="button" className="forgot-link" onClick={() => setShowHelp((v) => !v)}>
-                    비밀번호를 잊으셨나요?
+                    {t('login.forgot')}
                 </button>
                 {showHelp && (
                     <div className="forgot-overlay" onClick={() => setShowHelp(false)}>
@@ -457,34 +460,34 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
                             className="forgot-modal"
                             role="dialog"
                             aria-modal="true"
-                            aria-label="비밀번호를 잊었을 때"
+                            aria-label={t('help.ariaLabel')}
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <h3>비밀번호를 잊으셨나요?</h3>
+                            <h3>{t('help.title')}</h3>
                             <div className="forgot-case">
-                                <b>패스키를 등록해 두셨다면</b>
-                                패스키로 로그인한 뒤, 내 이름 → 내 정보에서 비밀번호를 바꾸실 수 있습니다.
+                                <b>{t('help.passkeyTitle')}</b>
+                                {t('help.passkeyBody')}
                             </div>
                             <div className="forgot-case">
-                                <b>등록해 두지 않으셨다면</b>
-                                관리자에게 초기화를 요청하세요.
+                                <b>{t('help.noPasskeyTitle')}</b>
+                                {t('help.noPasskeyIntro')}
                                 <ol>
-                                    <li>관리자가 임시 비밀번호를 알려줍니다.</li>
-                                    <li>그 값으로 로그인합니다.</li>
-                                    <li>새 비밀번호를 정하는 화면이 자동으로 뜹니다.</li>
+                                    <li>{t('help.step1')}</li>
+                                    <li>{t('help.step2')}</li>
+                                    <li>{t('help.step3')}</li>
                                 </ol>
                             </div>
                             <Button onClick={() => setShowHelp(false)} variant="secondary" size="lg" full>
-                                닫기
+                                {tc('actions.close')}
                             </Button>
                         </div>
                     </div>
                 )}
 
                 <div className="register-text">
-                    계정이 없으신가요?
+                    {t('login.noAccount')}
                     <span onClick={onSwitchToRegister} className="register-link">
-                        회원가입
+                        {t('login.signUp')}
                     </span>
                 </div>
             </div>

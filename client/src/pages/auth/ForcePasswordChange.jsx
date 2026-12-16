@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '../../i18n/apiError';
 import { useSystemTheme } from '../../hooks/useSystemTheme';
 import { useNotification } from '../../hooks/useNotification';
 import Button from '../../components/ui/Button';
@@ -17,6 +19,8 @@ import { isStrongPassword } from '../../utils/passwordPolicy';
  * @param {() => void} props.onLogout
  */
 function ForcePasswordChange({ user, onDone, onLogout }) {
+    const { t } = useTranslation('auth');
+    const { t: tc } = useTranslation('common');
     const { notify } = useNotification();
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -37,10 +41,10 @@ function ForcePasswordChange({ user, onDone, onLogout }) {
                 { newPassword: password },
                 { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } },
             );
-            notify('비밀번호가 변경되었습니다.', { icon: '✅' });
+            notify(t('force.changed'), { icon: '✅' });
             onDone();
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '비밀번호 변경에 실패했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('force.failed')), { icon: '⚠️' });
         } finally {
             setSubmitting(false);
         }
@@ -94,12 +98,9 @@ function ForcePasswordChange({ user, onDone, onLogout }) {
             </style>
 
             <div className="fpc-card">
-                <h2 className="fpc-title">🔑 새 비밀번호를 정해주세요</h2>
-                <div className="fpc-who">{user.name}님</div>
-                <p className="fpc-desc">
-                    관리자가 발급한 임시 비밀번호로 로그인하셨습니다. 임시 비밀번호는 전달 과정에서 다른 사람이 알 수
-                    있으므로, 본인만 아는 값으로 바꿔야 계속 사용할 수 있습니다.
-                </p>
+                <h2 className="fpc-title">{t('force.title')}</h2>
+                <div className="fpc-who">{t('force.who', { name: user.name })}</div>
+                <p className="fpc-desc">{t('force.desc')}</p>
 
                 <form onSubmit={handleSubmit} className="fpc-form">
                     {/* 비밀번호 관리자가 어느 계정인지 알 수 있도록 숨김 username 필드를 둔다. */}
@@ -115,7 +116,7 @@ function ForcePasswordChange({ user, onDone, onLogout }) {
                     />
                     <input
                         type="password"
-                        placeholder="새 비밀번호"
+                        placeholder={t('fields.newPassword')}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="fpc-input"
@@ -125,7 +126,7 @@ function ForcePasswordChange({ user, onDone, onLogout }) {
                     />
                     <input
                         type="password"
-                        placeholder="새 비밀번호 확인"
+                        placeholder={t('fields.newPasswordConfirm')}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         className="fpc-input"
@@ -134,13 +135,13 @@ function ForcePasswordChange({ user, onDone, onLogout }) {
                     />
                     <PasswordStrength password={password} confirmPassword={confirmPassword} />
                     <Button type="submit" variant="dark" size="lg" full disabled={!canSubmit}>
-                        {submitting ? '변경 중...' : '변경하고 시작하기'}
+                        {submitting ? t('force.submitting') : t('force.submit')}
                     </Button>
                 </form>
 
                 <div className="fpc-logout">
-                    지금 하지 않으시겠어요?
-                    <span onClick={onLogout}>로그아웃</span>
+                    {t('force.later')}
+                    <span onClick={onLogout}>{tc('actions.logout')}</span>
                 </div>
             </div>
         </div>

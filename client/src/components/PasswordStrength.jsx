@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { PASSWORD_RULES } from '../utils/passwordPolicy';
 
 /**
@@ -10,6 +11,7 @@ import { PASSWORD_RULES } from '../utils/passwordPolicy';
  * @param {string} [props.confirmPassword]  주어지고 1자 이상 입력됐을 때만 일치 표시
  */
 function PasswordStrength({ password = '', confirmPassword }) {
+    const { t } = useTranslation('auth');
     // 규칙 체크리스트는 항상 표시. 재입력 일치 여부는 확인칸에 무언가 입력됐을 때만 표시.
     const showMatch = confirmPassword != null && confirmPassword.length > 0;
     const matched = password.length > 0 && password === confirmPassword;
@@ -35,7 +37,7 @@ function PasswordStrength({ password = '', confirmPassword }) {
                     return (
                         <li key={r.key} className={passed ? 'ok' : ''}>
                             <span className="pw-mark">{passed ? '✓' : '○'}</span>
-                            {r.label}
+                            {t(r.labelKey)}
                         </li>
                     );
                 })}
@@ -43,7 +45,7 @@ function PasswordStrength({ password = '', confirmPassword }) {
 
             {showMatch && (
                 <div className={`pw-match ${matched ? 'ok' : 'bad'}`}>
-                    {matched ? '✓ 비밀번호가 일치합니다' : '✗ 비밀번호가 일치하지 않습니다'}
+                    {matched ? t('password.matched') : t('password.notMatched')}
                 </div>
             )}
         </div>
