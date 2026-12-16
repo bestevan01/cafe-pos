@@ -694,6 +694,7 @@ const { registerAlert, startAlertScheduler } = require('./utils/alerts');
 const { inventorySlots, currentSlot, syncInventoryReminders } = require('./utils/inventorySlots');
 const { hygieneSlots } = require('./utils/hygieneSlots');
 const { latestStatus, lowAlertText } = require('./services/inventoryStatus');
+const { slotLabel } = require('./utils/messages');
 
 registerAlert('inventory_low', {
     label: '재고 주문 필요',
@@ -751,8 +752,11 @@ registerAlert('inventory_count_reminder', {
         );
         if (done) return null;
         return {
-            title: `${slot.label} 재고 조사 시간입니다`,
-            body: '눌러서 바로 기록할 수 있습니다.',
+            title: {
+                key: 'alert.inventoryCount.title',
+                params: { slot: (/** @type {any} */ lang) => slotLabel(lang, slot) },
+            },
+            body: { key: 'alert.inventoryCount.body' },
         };
     },
 });
@@ -787,8 +791,11 @@ registerAlert('hygiene_check_reminder', {
         );
         if (done) return null;
         return {
-            title: `${slot.label} 위생 점검 시간입니다`,
-            body: '눌러서 바로 점검을 기록할 수 있습니다.',
+            title: {
+                key: 'alert.hygieneCheck.title',
+                params: { slot: (/** @type {any} */ lang) => slotLabel(lang, slot) },
+            },
+            body: { key: 'alert.hygieneCheck.body' },
         };
     },
 });

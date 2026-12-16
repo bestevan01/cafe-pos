@@ -31,7 +31,9 @@ function AlertSchedule({ alertKey, title, hint, timesFrom }) {
     const { notify } = useNotification();
     const storeName = getStoreInfo()?.label ?? t('alert.thisStore');
     const [schedules, setSchedules] = useState(/** @type {any[]} */ ([]));
-    const [type, setType] = useState(/** @type {{label: string, audience: string, managed: boolean}|null} */ (null));
+    const [type, setType] = useState(
+        /** @type {{key: string, label: string, audience: string, managed: boolean}|null} */ (null),
+    );
     const [time, setTime] = useState('09:30');
     const [loading, setLoading] = useState(true);
 
@@ -107,6 +109,8 @@ function AlertSchedule({ alertKey, title, hint, timesFrom }) {
         }
     };
 
+    const typeLabel = type ? t(`alertTypes.${type.key}.label`, { defaultValue: type.label, ns: 'notifications' }) : '';
+
     // 누구에게 가는지. 대상마다 받는 방식도 다르다(근무자 알림은 푸시를 쓰지 않는다).
     const audienceText =
         type?.audience === 'staff'
@@ -120,7 +124,7 @@ function AlertSchedule({ alertKey, title, hint, timesFrom }) {
             wide
             loading={loading}
             // 제목에 이미 알림 이름이 들어 있으면 부제목으로 또 쓰지 않는다('재고 조사 시각 알림'이 두 번 나왔다).
-            subtitle={type?.label && !shownTitle.includes(type.label) ? type.label : null}
+            subtitle={typeLabel && !shownTitle.includes(typeLabel) ? typeLabel : null}
         >
             <style>{`
                 .as-hint { font-size: .78rem; color: var(--text-secondary, #999); margin: 0 0 12px; word-break: keep-all; line-height: 1.6; }

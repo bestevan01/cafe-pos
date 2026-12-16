@@ -12,7 +12,7 @@ import { useNotification } from '../hooks/useNotification';
  * 예전에는 '받습니다'라는 문구를 화면에 박아 뒀는데, 그러면 관리자가 꺼 둬도 받는다고 나왔다.
  * 서버에서 실제 상태와 시각을 받아 그대로 보여준다.
  *
- * 문구도 서버 레지스트리의 description을 쓴다 — 알림을 추가해도 이 화면은 고칠 필요가 없다.
+ * 문구도 서버 레지스트리의 description을 쓰되, 번역이 있으면(notifications:alertTypes) 그것을 먼저 쓴다.
  *
  * @param {{title?: string}} props
  */
@@ -63,8 +63,12 @@ function MyAlerts({ title }) {
             {alerts.map((a) => (
                 <div className="ma-row" key={a.key}>
                     <div className="ma-body">
-                        <span className="ma-name">{a.label}</span>
-                        {a.description && <span className="ma-desc">{a.description}</span>}
+                        <span className="ma-name">{t(`alertTypes.${a.key}.label`, { defaultValue: a.label })}</span>
+                        {a.description && (
+                            <span className="ma-desc">
+                                {t(`alertTypes.${a.key}.description`, { defaultValue: a.description })}
+                            </span>
+                        )}
                         <span className="ma-times">
                             {a.enabled
                                 ? a.times.length > 0

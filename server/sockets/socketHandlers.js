@@ -111,7 +111,7 @@ module.exports = (io) => {
             try {
                 // HTTP와 같은 이유로 DB를 확인한다. 서명만 보면 계정이 지워졌거나 권한이
                 // 바뀐 사실을 알 수 없다(자세한 배경은 middlewares/auth.js 주석 참고).
-                const [rows] = await pool.query('SELECT id, username, name, role FROM users WHERE id = ?', [
+                const [rows] = await pool.query('SELECT id, username, name, role, language FROM users WHERE id = ?', [
                     payload.id,
                 ]);
                 if (rows.length === 0) {
@@ -198,7 +198,8 @@ module.exports = (io) => {
         // 소켓 ID와 무관하게 currentCashierId를 비운다. (관리자 전용)
         socket.on('force_release_cashier', (/** @type {any} */ ack) => {
             if (socket.data.user?.role !== 'admin') {
-                if (typeof ack === 'function') ack({ success: false, code: 'admin_required', message: '관리자 권한이 필요합니다.' });
+                if (typeof ack === 'function')
+                    ack({ success: false, code: 'admin_required', message: '관리자 권한이 필요합니다.' });
                 return;
             }
             currentCashierId = null;

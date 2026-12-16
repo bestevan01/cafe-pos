@@ -1,6 +1,7 @@
 const pool = require('../config/db');
 const push = require('../config/push');
 const presence = require('./presence');
+const { render } = require('./messages');
 
 /**
  * 정해진 시각에 브라우저 알림을 띄우는 공통 장치.
@@ -12,7 +13,8 @@ const presence = require('./presence');
  *   registerAlert('inventory_low', {
  *       label: '재고 주문 필요',
  *       audience: 'admin',
- *       build: async () => ({ title: '...', body: '...' }) 또는 null(알릴 것 없음),
+ *       build: async () => ({ title: { key: '...' }, body: { key: '...' } }) 또는 null(알릴 것 없음),
+ *       // 문장은 키로 돌려준다. 받는 사람의 언어로 만드는 일은 보내는 쪽(fireAlert)이 한다.
  *   });
  *
  * 두 갈래로 보낸다.
@@ -36,7 +38,7 @@ const presence = require('./presence');
  * @property {string} [description] 받는 사람에게 보여줄 한 줄 설명. 받는 쪽 화면이 이 값을 그대로 쓴다
  *           (문구를 화면에 박아 두면 알림을 끄거나 바꿔도 화면이 옛 설명을 계속 보여준다)
  * @property {'admin'|'staff'|'all'} audience 누구에게 보낼지
- * @property {(ctx: {runAt?: string}) => Promise<{title: string, body: string, action?: string}|null>} build
+ * @property {(ctx: {runAt?: string}) => Promise<{title: import('./messages').Msg|string, body: import('./messages').Msg|string, action?: string}|null>} build
  *           알릴 내용. null이면 이번엔 거른다. runAt은 이 알림을 부른 예정 시각('HH:MM')
  * @property {string} [action] 알림을 눌렀을 때 앱이 할 일의 이름. 예: 'open_inventory_count'.
  *           이 앱은 주소(URL)가 아니라 화면 상태로 이동하므로, 주소 대신 이름을 보낸다.
@@ -173,25 +175,28 @@ async function fireAlert(io, key, opts = {}) {
     if (!built) return { sent: false, reason: '알릴 내용이 없습니다.', reasonCode: 'alert_nothing' };
     if (opts.dedupeKey) lastSignature.set(key, opts.dedupeKey);
 
-    const payload = {
+    const at = Date.now();
+    /** 받는 사람의 언어로 만든 알림 내용. */
+    const payloadFor = (/** @type {string|null|undefined} */ lang) => ({
         key,
-        title: built.title,
-        body: built.body,
+        title: render(built.title, lang),
+        body: render(built.body, lang),
         action: built.action ?? def.action ?? null,
-        at: Date.now(),
-    };
+        at,
+    });
+    const payload = payloadFor(null); // 반환·로그용(기본 언어)
 
     const channels = def.channels ?? ['socket', 'push'];
 
     // (1) 탭이 열려 있는 사람에게 소켓으로
-    if (opts.socketId) {
-        io.to(opts.socketId).emit('app_alert', payload);
-    } else if (def.audience === 'all') {
-        io.emit('app_alert', payload);
-    } else {
-        // 핸드셰이크에서 역할별 방에 넣어둔다(socketHandlers.js).
-        io.to(`role:${def.audience}`).emit('app_alert', payload);
-    }
+    // 연결마다 그 사람의 언어로 보낸다(핸드셰이크에서 socket.data.user.language를 읽어 둔다).
+    // 방(room)은 합집합만 되어 '역할 ∩ 언어'를 못 고르므로, 연결을 가져와 하나씩 보낸다.
+    const targets = opts.socketId
+        ? await io.in(opts.socketId).fetchSockets()
+        : def.audience === 'all'
+          ? await io.fetchSockets()
+          : await io.in(`role:${def.audience}`).fetchSockets(); // 핸드셰이크에서 역할별 방에 넣어둔다(socketHandlers.js).
+    for (const s of targets) s.emit('app_alert', payloadFor(s.data.user?.language));
 
     // (2) 탭을 닫아둔 사람에게 웹 푸시로. 실패해도 소켓 쪽은 이미 나갔으므로 삼킨다.
     // '지금 접속한 사람에게만' 가야 하는 알림은 푸시를 쓰지 않는다(channels).
@@ -199,8 +204,8 @@ async function fireAlert(io, key, opts = {}) {
     if (channels.includes('push') || opts.endpoint) {
         try {
             pushed = opts.endpoint
-                ? await push.sendToEndpoint(opts.endpoint, payload)
-                : await push.sendToAudience(def.audience, payload);
+                ? await push.sendToEndpoint(opts.endpoint, payloadFor)
+                : await push.sendToAudience(def.audience, payloadFor);
         } catch (/** @type {any} */ err) {
             console.error('[🔥 푸시 발송 오류]', err.message);
         }
@@ -210,7 +215,7 @@ async function fireAlert(io, key, opts = {}) {
     let away = { pushed: 0, queued: 0 };
     if (!opts.socketId && !opts.endpoint) {
         try {
-            away = await reachAway(def, key, payload, opts.runAt, channels.includes('push'));
+            away = await reachAway(def, key, payloadFor, opts.runAt, channels.includes('push'));
         } catch (/** @type {any} */ err) {
             console.error('[🔥 끊긴 근무자 알림 오류]', err.message);
         }
@@ -222,11 +227,11 @@ async function fireAlert(io, key, opts = {}) {
  * 연결이 끊긴 근무자에게 전한다. 1순위 푸시(구독이 있으면), 2순위 다시 연결될 때.
  * @param {AlertDef} def
  * @param {string} key
- * @param {any} payload
+ * @param {(lang: string|null|undefined) => any} payloadFor  언어를 받아 알림 내용을 만드는 함수
  * @param {string|undefined} runAt
  * @param {boolean} alreadyPushed  이 알림이 이미 대상 전원에게 푸시로 나갔는지
  */
-async function reachAway(def, key, payload, runAt, alreadyPushed) {
+async function reachAway(def, key, payloadFor, runAt, alreadyPushed) {
     const users = presence.awayUsers(def.audience);
     let pushed = 0;
     let queued = 0;
@@ -240,7 +245,7 @@ async function reachAway(def, key, payload, runAt, alreadyPushed) {
             ]);
             reached = Boolean(has);
         } else {
-            const r = await push.sendToUser(u.id, payload);
+            const r = await push.sendToUser(u.id, payloadFor);
             reached = r.sent > 0;
             if (reached) pushed += r.sent;
         }
@@ -266,10 +271,11 @@ async function deliverPending(socket) {
         try {
             const built = await def.build({ runAt: p.runAt });
             if (!built) continue;
+            const lang = socket.data.user?.language;
             socket.emit('app_alert', {
                 key: p.key,
-                title: built.title,
-                body: built.body,
+                title: render(built.title, lang),
+                body: render(built.body, lang),
                 action: built.action ?? def.action ?? null,
                 at: Date.now(),
             });

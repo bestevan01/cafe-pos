@@ -38,20 +38,27 @@ if (isConfigured) {
 }
 
 /**
+ * 푸시 내용을 받는 사람의 언어로 만든다. payload가 함수면 언어를 넘겨 부르고, 객체면 그대로 쓴다.
+ * @param {any} payload
+ * @param {string|null|undefined} lang
+ */
+const bodyFor = (payload, lang) => JSON.stringify(typeof payload === 'function' ? payload(lang) : payload);
+
+/**
  * 대상에게 푸시를 보낸다.
  *
  * 역할은 구독에 복사해 두지 않고 보낼 때 users와 조인해 확인한다 — 직원이 관리자가 되거나
  * 그 반대가 되었을 때, 옛 역할로 굳어 있으면 안 될 사람에게 알림이 간다.
  *
  * @param {'admin'|'staff'|'all'} audience
- * @param {{key?: string, title: string, body?: string}} payload
+ * @param {{key?: string, title: string, body?: string}|((lang: string|null|undefined) => {key?: string, title: string, body?: string})} payload  언어별로 다르게 보내려면 함수
  * @returns {Promise<{sent: number, removed: number, skipped?: string}>}
  */
 async function sendToAudience(audience, payload) {
     if (!isConfigured) return { sent: 0, removed: 0, skipped: 'VAPID 미설정' };
 
     const [subs] = await pool.query(
-        `SELECT s.id, s.endpoint, s.p256dh, s.auth_key
+        `SELECT s.id, s.endpoint, s.p256dh, s.auth_key, u.language
          FROM push_subscriptions s
                   LEFT JOIN users u ON u.id = s.user_id
          WHERE (? = 'all' OR u.role = ?)
@@ -60,7 +67,6 @@ async function sendToAudience(audience, payload) {
     );
     if (subs.length === 0) return { sent: 0, removed: 0 };
 
-    const body = JSON.stringify(payload);
     /** @type {number[]} */
     const dead = [];
     let sent = 0;
@@ -70,7 +76,7 @@ async function sendToAudience(audience, payload) {
             try {
                 await webpush.sendNotification(
                     { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
-                    body,
+                    bodyFor(payload, s.language),
                     { TTL: 60 * 60 }, // 한 시간 안에 못 받으면 버린다. 지난 재고 알림은 쓸모가 없다
                 );
                 sent++;
@@ -101,11 +107,11 @@ async function sendToAudience(audience, payload) {
  */
 async function sendToUser(userId, payload) {
     if (!isConfigured) return { sent: 0, removed: 0, skipped: 'VAPID 미설정' };
-    const [subs] = await pool.query('SELECT id, endpoint, p256dh, auth_key FROM push_subscriptions WHERE user_id = ?', [
-        userId,
-    ]);
+    const [subs] = await pool.query(
+        'SELECT s.id, s.endpoint, s.p256dh, s.auth_key, u.language FROM push_subscriptions s LEFT JOIN users u ON u.id = s.user_id WHERE s.user_id = ?',
+        [userId],
+    );
     if (subs.length === 0) return { sent: 0, removed: 0, skipped: '구독 없음' };
-    const body = JSON.stringify(payload);
     /** @type {number[]} */
     const dead = [];
     let sent = 0;
@@ -114,7 +120,7 @@ async function sendToUser(userId, payload) {
             try {
                 await webpush.sendNotification(
                     { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
-                    body,
+                    bodyFor(payload, s.language),
                     { TTL: 60 * 60 },
                 );
                 sent++;
@@ -128,17 +134,18 @@ async function sendToUser(userId, payload) {
     return { sent, removed: dead.length };
 }
 
-/** 특정 구독 하나에만 보낸다(테스트용). @param {string} endpoint @param {any} payload */
+/** 특정 구독 하나에만 보낸다(테스트용). @param {string} endpoint @param {any} payload 객체 또는 언어를 받는 함수 */
 async function sendToEndpoint(endpoint, payload) {
     if (!isConfigured) return { sent: 0, removed: 0, skipped: 'VAPID 미설정' };
-    const [[s]] = await pool.query('SELECT id, endpoint, p256dh, auth_key FROM push_subscriptions WHERE endpoint = ?', [
-        endpoint,
-    ]);
+    const [[s]] = await pool.query(
+        'SELECT s.id, s.endpoint, s.p256dh, s.auth_key, u.language FROM push_subscriptions s LEFT JOIN users u ON u.id = s.user_id WHERE s.endpoint = ?',
+        [endpoint],
+    );
     if (!s) return { sent: 0, removed: 0, skipped: '구독 없음' };
     try {
         await webpush.sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
-            JSON.stringify(payload),
+            bodyFor(payload, s.language),
             { TTL: 60 * 60 },
         );
         return { sent: 1, removed: 0 };

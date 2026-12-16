@@ -159,6 +159,10 @@ router.patch('/me/language', authenticateToken, async (req, res) => {
     }
     try {
         await pool.query('UPDATE users SET language = ? WHERE id = ?', [language, req.user.id]);
+        // 이미 연결된 소켓은 핸드셰이크 때의 언어를 들고 있다. 알림이 바뀐 언어로 가도록 맞춘다.
+        for (const s of req.app.get('io')?.sockets.sockets.values() ?? []) {
+            if (s.data.user?.id === req.user.id) s.data.user.language = language;
+        }
         res.json({ success: true, language });
     } catch (/** @type {any} */ err) {
         console.error('[🔥 PATCH /api/me/language 에러]', err);

@@ -141,10 +141,18 @@ async function latestStatus() {
 function lowAlertText(/** @type {any} */ status) {
     const names = status.low.map((/** @type {any} */ r) => r.item_label);
     const head = names.slice(0, 5).join(', ');
-    const more = names.length > 5 ? ` 외 ${names.length - 5}건` : '';
+    const slot = status.count.slot_label ?? status.count.slot;
     return {
-        title: `재고 주문 필요 ${names.length}건`,
-        body: `${head}${more}\n(${status.count.count_date} ${status.count.slot_label ?? status.count.slot} 조사 기준)`,
+        title: { key: 'alert.inventoryLow.title', params: { count: names.length } },
+        body: {
+            key: 'alert.inventoryLow.body',
+            params: {
+                head,
+                more: names.length > 5 ? { key: 'alert.inventoryLow.more', params: { n: names.length - 5 } } : '',
+                date: status.count.count_date,
+                slot,
+            },
+        },
     };
 }
 
