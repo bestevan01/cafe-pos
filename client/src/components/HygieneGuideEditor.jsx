@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
+import { apiErrorMessage } from '../i18n/apiError';
 import StatCard from './stats/StatCard';
 import Button from './ui/Button';
 import { useNotification } from '../hooks/useNotification';
@@ -13,6 +16,8 @@ const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getIte
  * 음료 제조를 맡았는지 모르므로 막을 수 없다. 그래서 규칙으로 강제하지 않고 문구로 안내한다.
  */
 function HygieneGuideEditor() {
+    const { t } = useTranslation('hygiene');
+    const { t: tc } = useTranslation('common');
     const { notify } = useNotification();
     const [value, setValue] = useState('');
     const [saved, setSaved] = useState('');
@@ -27,7 +32,7 @@ function HygieneGuideEditor() {
             setSaved(res.data.value ?? '');
             setMeta(res.data.value ? res.data : null);
         } catch {
-            notify('안내 문구를 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-hygiene-guide' });
+            notify(i18n.t('hygiene:guide.loadFailed'), { icon: '⚠️', dedupeKey: 'load-hygiene-guide' });
         } finally {
             setLoading(false);
         }
@@ -42,10 +47,10 @@ function HygieneGuideEditor() {
         setSaving(true);
         try {
             await axios.put('/api/admin/hygiene/guide', { value }, authCfg());
-            notify(value.trim() ? '안내 문구를 저장했습니다.' : '안내 문구를 지웠습니다.', { icon: '✅' });
+            notify(value.trim() ? t('guide.saved') : t('guide.cleared'), { icon: '✅' });
             await load();
         } catch (/** @type {any} */ err) {
-            notify(err?.response?.data?.message || '안내 문구를 저장하지 못했습니다.', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('guide.saveFailed')), { icon: '⚠️' });
         } finally {
             setSaving(false);
         }
@@ -55,11 +60,11 @@ function HygieneGuideEditor() {
 
     return (
         <StatCard
-            title="점검 안내 문구"
+            title={t('guide.title')}
             icon="📢"
             wide
             loading={loading}
-            subtitle={meta?.updated_by_name ? `${meta.updated_by_name} 수정` : null}
+            subtitle={meta?.updated_by_name ? t('guide.updatedBy', { name: meta.updated_by_name }) : null}
         >
             <style>{`
                 .hg-hint { font-size: .78rem; color: var(--text-secondary, #999); margin: 0 0 10px; line-height: 1.6; word-break: keep-all; }
@@ -67,21 +72,18 @@ function HygieneGuideEditor() {
                 .hg-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
                 .hg-count { font-size: .76rem; color: var(--text-secondary, #aaa); }
             `}</style>
-            <p className="hg-hint">
-                직원의 위생 점검 화면 위쪽에 그대로 보입니다. 이 매장에만 적용됩니다. 예) 점검 시간대에 3명 이상
-                근무하면 시트 기입자와 음료 제조자를 뺀 분이 점검해주세요. 비워 두면 표시하지 않습니다.
-            </p>
+            <p className="hg-hint">{t('guide.hint')}</p>
             <textarea
                 className="hg-text"
                 value={value}
                 maxLength={1000}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder="매장 점검 지침을 적어주세요"
+                placeholder={t('guide.placeholder')}
             />
             <div className="hg-foot">
                 <span className="hg-count">{value.length} / 1000</span>
                 <Button onClick={save} disabled={saving || !dirty}>
-                    {saving ? '저장 중…' : '저장'}
+                    {saving ? t('guide.saving') : tc('actions.save')}
                 </Button>
             </div>
         </StatCard>

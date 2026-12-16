@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getHygienePhotoUrl } from '../utils/hygienePhotos';
 
 const MAX_SCALE = 6;
@@ -29,6 +30,8 @@ const hhmm = (/** @type {string} */ iso) => {
  * @param {string} [props.removedAt] 지운 시각(ISO 문자열)
  */
 function HygienePhoto({ photoId, onRemove, removedBy, removedAt }) {
+    const { t } = useTranslation('hygiene');
+    const { t: tc } = useTranslation('common');
     const [state, setState] = useState(/** @type {'loading'|'ready'|'expired'|'error'} */ ('loading'));
     const [url, setUrl] = useState('');
     const [zoomed, setZoomed] = useState(false);
@@ -244,18 +247,18 @@ function HygienePhoto({ photoId, onRemove, removedBy, removedAt }) {
             `}</style>
 
             <div className={`hp-wrap ${removedBy ? 'removed' : ''}`}>
-                {state === 'loading' && <div className="hp-msg">불러오는 중…</div>}
-                {state === 'expired' && <div className="hp-msg">보관 기간 만료</div>}
-                {state === 'error' && <div className="hp-msg">불러올 수 없음</div>}
+                {state === 'loading' && <div className="hp-msg">{t('photo.loading')}</div>}
+                {state === 'expired' && <div className="hp-msg">{t('photo.expired')}</div>}
+                {state === 'error' && <div className="hp-msg">{t('photo.error')}</div>}
                 {state === 'ready' && (
-                    <button className="hp-btn" onClick={() => setZoomed(true)} aria-label="사진 크게 보기">
-                        <img className="hp-img" src={url} alt="점검 사진" />
+                    <button className="hp-btn" onClick={() => setZoomed(true)} aria-label={t('photo.zoomAria')}>
+                        <img className="hp-img" src={url} alt={t('photo.alt')} />
                     </button>
                 )}
 
                 {removedBy && (
                     <span className="hp-tag">
-                        삭제됨 · {removedBy}
+                        {t('photo.removed', { by: removedBy })}
                         {removedAt ? ` · ${hhmm(removedAt)}` : ''}
                     </span>
                 )}
@@ -267,7 +270,7 @@ function HygienePhoto({ photoId, onRemove, removedBy, removedAt }) {
                             e.stopPropagation(); // 삭제를 눌렀을 때 확대까지 열리지 않게
                             onRemove();
                         }}
-                        aria-label="사진 삭제"
+                        aria-label={t('photo.deleteAria')}
                     >
                         ✕
                     </button>
@@ -286,18 +289,18 @@ function HygienePhoto({ photoId, onRemove, removedBy, removedAt }) {
                     /* 두 번 누르면 1배 ↔ 2.5배를 오간다. 누른 지점을 기준으로 확대한다. */
                     onDoubleClick={(e) => zoomAt(tf.current.scale > 1 ? 1 : 2.5, e.clientX, e.clientY)}
                 >
-                    <img ref={imgRef} src={url} alt="점검 사진 확대" />
+                    <img ref={imgRef} src={url} alt={t('photo.zoomedAlt')} />
                     <button
                         className="hp-close"
                         onClick={(e) => {
                             e.stopPropagation();
                             setZoomed(false);
                         }}
-                        aria-label="닫기"
+                        aria-label={tc('actions.close')}
                     >
                         ✕
                     </button>
-                    <p className="hp-hint">두 손가락이나 두 번 누르기로 확대·축소 · 끌어서 이동</p>
+                    <p className="hp-hint">{t('photo.zoomHint')}</p>
                 </div>
             )}
         </>

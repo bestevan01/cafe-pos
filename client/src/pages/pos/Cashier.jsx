@@ -965,7 +965,7 @@ function Cashier({ onlyOrder = false, isCashier = false }) {
                     {menuGroups.map((group) => (
                         <Fragment key={group.type}>
                             <div className="menu-group-head">
-                                <span className="mg-label">{group.label}</span>
+                                <span className="mg-label">{t(group.labelKey)}</span>
                                 <span className="mg-line" />
                                 <span className="mg-count">{group.items.length}</span>
                             </div>

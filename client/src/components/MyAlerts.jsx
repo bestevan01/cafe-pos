@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import StatCard from './stats/StatCard';
 import { useNotification } from '../hooks/useNotification';
 
@@ -14,7 +16,8 @@ import { useNotification } from '../hooks/useNotification';
  *
  * @param {{title?: string}} props
  */
-function MyAlerts({ title = '내가 받는 알림' }) {
+function MyAlerts({ title }) {
+    const { t } = useTranslation('notifications');
     const { notify } = useNotification();
     const [alerts, setAlerts] = useState(/** @type {any[]} */ ([]));
     const [loading, setLoading] = useState(true);
@@ -26,7 +29,7 @@ function MyAlerts({ title = '내가 받는 알림' }) {
             });
             setAlerts(res.data);
         } catch {
-            notify('알림 정보를 불러오지 못했습니다.', { icon: '⚠️', dedupeKey: 'load-my-alerts' });
+            notify(i18n.t('notifications:my.loadFailed'), { icon: '⚠️', dedupeKey: 'load-my-alerts' });
         } finally {
             setLoading(false);
         }
@@ -38,7 +41,13 @@ function MyAlerts({ title = '내가 받는 알림' }) {
     }, [load]);
 
     return (
-        <StatCard title={title} icon="📬" wide loading={loading} empty={!loading && alerts.length === 0}>
+        <StatCard
+            title={title ?? t('my.title')}
+            icon="📬"
+            wide
+            loading={loading}
+            empty={!loading && alerts.length === 0}
+        >
             <style>{`
                 .ma-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-color, #f1f1f1); }
                 .ma-row:last-child { border-bottom: none; }
@@ -60,20 +69,15 @@ function MyAlerts({ title = '내가 받는 알림' }) {
                             {a.enabled
                                 ? a.times.length > 0
                                     ? `🕐 ${a.times.join(' · ')}`
-                                    : '시각이 아직 정해지지 않았습니다'
-                                : '관리자가 꺼 두었습니다'}
+                                    : t('my.noTimes')
+                                : t('my.disabledByAdmin')}
                         </span>
                     </div>
-                    <span className={`ma-badge ${a.enabled ? 'on' : ''}`}>{a.enabled ? '켜짐' : '꺼짐'}</span>
+                    <span className={`ma-badge ${a.enabled ? 'on' : ''}`}>{a.enabled ? t('my.on') : t('my.off')}</span>
                 </div>
             ))}
 
-            {alerts.length > 0 && (
-                <p className="ma-note">
-                    켜고 끄는 것은 관리자가 매장 단위로 정합니다. 위에서 알림을 켜 두시면 화면 구석의 안내 대신 기기
-                    알림으로 받습니다.
-                </p>
-            )}
+            {alerts.length > 0 && <p className="ma-note">{t('my.note')}</p>}
         </StatCard>
     );
 }

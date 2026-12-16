@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+
 // 메뉴 분류. DB의 menu.type에는 영문 키가 들어가고 화면에는 한글 라벨을 보여준다.
 //
 // 라벨이 메뉴 관리의 <option>에만 하드코딩돼 있어서, 캐셔 화면과 목록 배지에는 'coffee',
@@ -7,13 +9,13 @@
 // 범주 순서까지 sort_order에서 유도하면, 메뉴 하나를 옮겼을 뿐인데 범주가 통째로
 // 따라 움직여 관리자가 이유를 짐작하기 어렵다.
 
-/** @typedef {{type: string, label: string}} MenuCategory */
+/** @typedef {{type: string, labelKey: string}} MenuCategory  labelKey는 번역 키(common 네임스페이스) */
 
 /** @type {MenuCategory[]} */
 export const MENU_CATEGORIES = [
-    { type: 'coffee', label: '커피' },
-    { type: 'tea', label: '티 · 에이드' },
-    { type: 'dessert', label: '디저트' },
+    { type: 'coffee', labelKey: 'common:categories.coffee' },
+    { type: 'tea', labelKey: 'common:categories.tea' },
+    { type: 'dessert', labelKey: 'common:categories.dessert' },
 ];
 
 /**
@@ -35,7 +37,7 @@ export function allowsShot(menu) {
 }
 
 /** 표에 없는 값이 들어왔을 때 쓰는 이름. 메뉴가 화면에서 사라지는 것보다 낫다. */
-const UNKNOWN_LABEL = '기타';
+const UNKNOWN_LABEL_KEY = 'common:categories.other';
 
 /**
  * 분류 키를 화면에 보여줄 이름으로 바꾼다.
@@ -43,7 +45,9 @@ const UNKNOWN_LABEL = '기타';
  * @returns {string}
  */
 export function categoryLabel(type) {
-    return MENU_CATEGORIES.find((c) => c.type === type)?.label ?? type ?? UNKNOWN_LABEL;
+    const found = MENU_CATEGORIES.find((c) => c.type === type);
+    if (found) return i18n.t(found.labelKey);
+    return type ?? i18n.t(UNKNOWN_LABEL_KEY);
 }
 
 /**
@@ -54,7 +58,7 @@ export function categoryLabel(type) {
  *
  * @template {{type?: string}} T
  * @param {T[]} menus
- * @returns {{type: string, label: string, items: T[]}[]}  비어 있는 분류는 빼고 돌려준다
+ * @returns {{type: string, labelKey: string, items: T[]}[]}  비어 있는 분류는 빼고 돌려준다
  */
 export function groupByCategory(menus) {
     const known = MENU_CATEGORIES.map((c) => ({ ...c, items: /** @type {T[]} */ ([]) }));
@@ -68,6 +72,6 @@ export function groupByCategory(menus) {
     }
 
     const groups = known.filter((c) => c.items.length > 0);
-    if (others.length > 0) groups.push({ type: '__other__', label: UNKNOWN_LABEL, items: others });
+    if (others.length > 0) groups.push({ type: '__other__', labelKey: UNKNOWN_LABEL_KEY, items: others });
     return groups;
 }

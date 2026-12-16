@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import { useNotification } from '../../hooks/useNotification';
 import { useDragSort } from '../../hooks/useDragSort';
+import i18n from '../../i18n';
 import { MENU_CATEGORIES, categoryLabel } from '../../utils/menuCategories';
 
 /**
@@ -323,7 +324,7 @@ function MenuDashboard({ onBack }) {
                         <select name="type" value={formData.type} onChange={handleInputChange} className="menu-input">
                             {MENU_CATEGORIES.map((c) => (
                                 <option key={c.type} value={c.type}>
-                                    {c.label}
+                                    {i18n.t(c.labelKey)}
                                 </option>
                             ))}
                         </select>
