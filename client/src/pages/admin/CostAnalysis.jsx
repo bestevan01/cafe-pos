@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatNumber, formatWon } from '../../i18n/format';
 import { socket, onResync } from '../../utils/socket';
 import AdminUserMenu from '../../components/AdminUserMenu';
 import { useNotification } from '../../hooks/useNotification';
@@ -12,11 +15,15 @@ import Button from '../../components/ui/Button';
 const UNITS = ['g', 'ml', '개'];
 const CATEGORIES = ['식재료', '부자재']; // 부자재 = 컵/빨대/뚜껑 등 포장재
 /** @param {number|string} n */
-const won = (n) => Math.round(Number(n) || 0).toLocaleString();
+const won = (n) => formatNumber(Math.round(Number(n) || 0));
+/** 금액 표기(원). @param {number|string} n */
+const wonText = (n) => formatWon(Math.round(Number(n) || 0));
+/** 저장된 분류 값(한국어)을 화면 이름으로. @param {string} c */
+const catLabel = (c) => i18n.t(`admin:cost.cat.${c}`, { defaultValue: c });
 /** @param {import('../../types').Ingredient} ing */
 const catOf = (ing) => (CATEGORIES.includes(ing.category) ? ing.category : '식재료');
 /** @param {string} u */
-const unitLabel = (u) => (u === 'ea' ? '개' : u); // 레거시 'ea' 표시 보정
+const unitLabel = (u) => (u === 'ea' || u === '개' ? i18n.t('admin:cost.unitEa') : u); // 레거시 'ea' 표시 보정
 // 단위당 원가(원/단위). 구매 용량 0 이하이면 0.
 /** @param {import('../../types').Ingredient} ing */
 const unitCostOf = (ing) => {
@@ -29,6 +36,7 @@ const unitCostOf = (ing) => {
  * @param {() => void} props.onBack
  */
 function CostAnalysis({ onBack }) {
+    const { t } = useTranslation('admin');
     const { notify, confirm } = useNotification();
     const [ingredients, setIngredients] = useState(/** @type {import('../../types').Ingredient[]} */ ([]));
     const [menus, setMenus] = useState(/** @type {import('../../types').MenuWithRecipe[]} */ ([]));
@@ -60,7 +68,7 @@ function CostAnalysis({ onBack }) {
             setMenus(recRes.data);
         } catch (/** @type {any} */ err) {
             console.error(err);
-            notify('원가 데이터를 불러오지 못했습니다.', { icon: '⚠️' });
+            notify(i18n.t('admin:cost.loadFailed'), { icon: '⚠️' });
         } finally {
             setLoading(false);
         }
@@ -179,7 +187,7 @@ function CostAnalysis({ onBack }) {
     const addIngredient = async () => {
         const { name, purchase_price, purchase_amount, unit } = newIng;
         if (!name.trim() || !(Number(purchase_amount) > 0) || !(Number(purchase_price) >= 0)) {
-            notify('이름·가격·용량을 올바르게 입력하세요.', { icon: '⚠️' });
+            notify(t('cost.ingInvalid'), { icon: '⚠️' });
             return;
         }
         try {
@@ -195,11 +203,11 @@ function CostAnalysis({ onBack }) {
                 auth,
             );
             setNewIng({ name: '', purchase_price: '', purchase_amount: '', unit: 'g', category: newIng.category });
-            notify('원재료를 추가했습니다.', { icon: '✅' });
+            notify(t('cost.ingAdded'), { icon: '✅' });
             await fetchAll();
         } catch (/** @type {any} */ err) {
             console.error(err);
-            notify('원재료 추가에 실패했습니다.', { icon: '⚠️' });
+            notify(t('cost.ingAddFailed'), { icon: '⚠️' });
         }
     };
 
@@ -217,7 +225,7 @@ function CostAnalysis({ onBack }) {
     /** @param {import('../../types').Ingredient} ing */
     const saveIngredient = async (ing) => {
         if (!ing.name?.trim() || !(Number(ing.purchase_amount) > 0) || !(Number(ing.purchase_price) >= 0)) {
-            notify('값이 올바르지 않습니다. 다시 확인하세요.', { icon: '⚠️' });
+            notify(t('cost.valueInvalid'), { icon: '⚠️' });
             return;
         }
         try {
@@ -235,25 +243,25 @@ function CostAnalysis({ onBack }) {
             await fetchAll();
         } catch (/** @type {any} */ err) {
             console.error(err);
-            notify('원재료 저장에 실패했습니다.', { icon: '⚠️' });
+            notify(t('cost.ingSaveFailed'), { icon: '⚠️' });
         }
     };
 
     /** @param {import('../../types').Ingredient} ing */
     const deleteIngredient = async (ing) => {
-        const ok = await confirm(`'${ing.name}' 원재료를 삭제하면 이 재료가 들어간 레시피에서도 함께 제거됩니다.`, {
-            title: '원재료 삭제',
-            confirmText: '삭제',
+        const ok = await confirm(t('cost.ingDeleteConfirm', { name: ing.name }), {
+            title: t('cost.ingDeleteTitle'),
+            confirmText: t('cost.delete'),
             danger: true,
         });
         if (!ok) return;
         try {
             await axios.delete(`/api/admin/ingredients/${ing.id}`, auth);
-            notify('삭제했습니다.', { icon: '🗑️' });
+            notify(t('cost.deleted'), { icon: '🗑️' });
             await fetchAll();
         } catch (/** @type {any} */ err) {
             console.error(err);
-            notify('삭제에 실패했습니다.', { icon: '⚠️' });
+            notify(t('cost.deleteFailed'), { icon: '⚠️' });
         }
     };
 
@@ -272,11 +280,11 @@ function CostAnalysis({ onBack }) {
                 },
                 auth,
             );
-            notify(`'${selectedMenu.name}' 레시피를 저장했습니다.`, { icon: '✅' });
+            notify(t('cost.recipeSaved', { name: selectedMenu.name }), { icon: '✅' });
             await fetchAll();
         } catch (/** @type {any} */ err) {
             console.error(err);
-            notify('레시피 저장에 실패했습니다.', { icon: '⚠️' });
+            notify(t('cost.recipeSaveFailed'), { icon: '⚠️' });
         }
     };
 
@@ -327,32 +335,32 @@ function CostAnalysis({ onBack }) {
     const navActions = (
         <>
             <Button variant="secondary" icon="🧺" onClick={() => setView('ingredients')}>
-                원재료 관리
+                {t('cost.navIngredients')}
             </Button>
             <Button variant="secondary" icon="📝" onClick={() => setView('recipes')}>
-                레시피 수정
+                {t('cost.navRecipes')}
             </Button>
         </>
     );
 
     const ingredientsCard = (
         <StatCard
-            title="원재료 관리"
+            title={t('cost.navIngredients')}
             icon="🧺"
             loading={loading}
             wide
-            subtitle={ingredients.length > 0 ? `${ingredients.length}개 품목` : null}
+            subtitle={ingredients.length > 0 ? t('cost.itemCount', { count: ingredients.length }) : null}
         >
             <div className="cost-table-wrap">
                 <table className="cost-table">
                     <thead>
                         <tr>
-                            <th className="l">원재료</th>
-                            <th>분류</th>
-                            <th>구매가격(원)</th>
-                            <th>구매용량</th>
-                            <th>단위</th>
-                            <th>단위당 원가</th>
+                            <th className="l">{t('cost.colIngredient')}</th>
+                            <th>{t('cost.colCategory')}</th>
+                            <th>{t('cost.colPrice')}</th>
+                            <th>{t('cost.colAmount')}</th>
+                            <th>{t('cost.colUnit')}</th>
+                            <th>{t('cost.colUnitCost')}</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -376,7 +384,7 @@ function CostAnalysis({ onBack }) {
                                     >
                                         {CATEGORIES.map((c) => (
                                             <option key={c} value={c}>
-                                                {c}
+                                                {catLabel(c)}
                                             </option>
                                         ))}
                                     </select>
@@ -410,18 +418,20 @@ function CostAnalysis({ onBack }) {
                                     >
                                         {UNITS.map((u) => (
                                             <option key={u} value={u}>
-                                                {u}
+                                                {unitLabel(u)}
                                             </option>
                                         ))}
                                     </select>
                                 </td>
                                 <td className="cost-unitcost">
-                                    {unitCostOf(ing).toLocaleString(undefined, { maximumFractionDigits: 2 })} 원/
-                                    {unitLabel(ing.unit)}
+                                    {t('cost.perUnit', {
+                                        cost: formatNumber(unitCostOf(ing), { maximumFractionDigits: 2 }),
+                                        unit: unitLabel(ing.unit),
+                                    })}
                                 </td>
                                 <td>
                                     <Button variant="danger" size="sm" onClick={() => deleteIngredient(ing)}>
-                                        삭제
+                                        {t('cost.delete')}
                                     </Button>
                                 </td>
                             </tr>
@@ -431,7 +441,7 @@ function CostAnalysis({ onBack }) {
                             <td className="l">
                                 <input
                                     className="cost-input name"
-                                    placeholder="예: 원두, 일반컵"
+                                    placeholder={t('cost.namePlaceholder')}
                                     value={newIng.name}
                                     onChange={(e) => setNewIng({ ...newIng, name: e.target.value })}
                                 />
@@ -475,7 +485,7 @@ function CostAnalysis({ onBack }) {
                                 >
                                     {UNITS.map((u) => (
                                         <option key={u} value={u}>
-                                            {u}
+                                            {unitLabel(u)}
                                         </option>
                                     ))}
                                 </select>
@@ -483,7 +493,7 @@ function CostAnalysis({ onBack }) {
                             <td className="cost-unitcost">—</td>
                             <td>
                                 <Button size="sm" onClick={addIngredient}>
-                                    추가
+                                    {t('cost.add')}
                                 </Button>
                             </td>
                         </tr>
@@ -491,24 +501,17 @@ function CostAnalysis({ onBack }) {
                 </table>
             </div>
             <p className="hint" style={{ marginTop: 12 }}>
-                값을 고치면 칸을 벗어날 때 자동 저장됩니다. 단위당 원가 = 구매가격 ÷ 구매용량.
+                {t('cost.ingHint1')}
                 <br />
-                컵·빨대·뚜껑 같은 <b>포장재</b>는 분류를 <b>‘부자재’</b>, 단위를 <b>‘개’</b>로 등록하면 한 잔 원가에
-                함께 반영됩니다.
+                <Trans i18nKey="cost.ingHint2" ns="admin" components={{ b: <b /> }} />
             </p>
         </StatCard>
     );
 
     const recipeCard = (
-        <StatCard
-            title="메뉴별 레시피"
-            icon="📝"
-            loading={loading}
-            wide
-            subtitle="메뉴를 고르고 한 잔에 쓰는 양을 입력하세요"
-        >
+        <StatCard title={t('cost.recipeTitle')} icon="📝" loading={loading} wide subtitle={t('cost.recipeSubtitle')}>
             {menus.length === 0 ? (
-                <p className="hint">등록된 메뉴가 없습니다.</p>
+                <p className="hint">{t('cost.noMenus')}</p>
             ) : (
                 <>
                     <div className="menu-pills">
@@ -524,15 +527,15 @@ function CostAnalysis({ onBack }) {
                     </div>
 
                     {!selectedMenu ? (
-                        <p className="hint">위에서 메뉴를 선택하면 레시피를 편집할 수 있습니다.</p>
+                        <p className="hint">{t('cost.pickMenu')}</p>
                     ) : ingredients.length === 0 ? (
-                        <p className="hint">먼저 ‘원재료 관리’ 탭에서 원재료를 등록하세요.</p>
+                        <p className="hint">{t('cost.addIngFirst')}</p>
                     ) : (
                         <>
                             {ingredientsByCategory.map((group) => (
                                 <div key={group.category} className="recipe-group">
                                     <div className="recipe-group-head">
-                                        {group.category === '부자재' ? '📦 부자재' : '🥤 식재료'}
+                                        {group.category === '부자재' ? t('cost.groupSub') : t('cost.groupFood')}
                                     </div>
                                     <div className="recipe-grid">
                                         {group.items.map((ing) => (
@@ -540,10 +543,12 @@ function CostAnalysis({ onBack }) {
                                                 <div className="recipe-name">
                                                     {ing.name}
                                                     <span className="recipe-sub">
-                                                        {unitCostOf(ing).toLocaleString(undefined, {
-                                                            maximumFractionDigits: 2,
-                                                        })}{' '}
-                                                        원/{unitLabel(ing.unit)}
+                                                        {t('cost.perUnit', {
+                                                            cost: formatNumber(unitCostOf(ing), {
+                                                                maximumFractionDigits: 2,
+                                                            }),
+                                                            unit: unitLabel(ing.unit),
+                                                        })}
                                                     </span>
                                                 </div>
                                                 <div
@@ -590,13 +595,13 @@ function CostAnalysis({ onBack }) {
                                             checked={overrideOn}
                                             onChange={(e) => setOverrideOn(e.target.checked)}
                                         />
-                                        수동 원가 사용
+                                        {t('cost.manualCost')}
                                     </label>
                                     {overrideOn && (
                                         <input
                                             className="cost-input"
                                             type="number"
-                                            placeholder="직접 입력"
+                                            placeholder={t('cost.manualPlaceholder')}
                                             value={overrideValue}
                                             onChange={(e) => setOverrideValue(e.target.value)}
                                         />
@@ -604,20 +609,23 @@ function CostAnalysis({ onBack }) {
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                                     <span className="hint">
-                                        한 잔 원가{' '}
+                                        {t('cost.cupCost')}{' '}
                                         <b style={{ color: 'var(--text-primary,#222)', fontSize: '1.1rem' }}>
-                                            {overrideOn ? won(overrideValue) : won(draftCost)}원
+                                            {overrideOn ? wonText(overrideValue) : wonText(draftCost)}
                                         </b>{' '}
                                         <span className="recipe-sub">
-                                            (식재료 {won(draftCostByCat['식재료'])} · 부자재{' '}
-                                            {won(draftCostByCat['부자재'])})
+                                            {t('cost.catBreakdown', {
+                                                food: won(draftCostByCat['식재료']),
+                                                sub: won(draftCostByCat['부자재']),
+                                            })}
                                         </span>
                                         {overrideOn && (
                                             <span className="recipe-sub">
-                                                · 수동값 사용(레시피 계산: {won(draftCost)}원)
+                                                {t('cost.manualNote', { cost: wonText(draftCost) })}
                                             </span>
                                         )}
-                                        {' · '}순익{' '}
+                                        {' · '}
+                                        {t('cost.profit')}{' '}
                                         <b
                                             className={
                                                 selectedMenu.price -
@@ -627,14 +635,13 @@ function CostAnalysis({ onBack }) {
                                                     : 'neg'
                                             }
                                         >
-                                            {won(
+                                            {wonText(
                                                 selectedMenu.price -
                                                     (overrideOn ? Number(overrideValue) || 0 : draftCost),
                                             )}
-                                            원
                                         </b>
                                     </span>
-                                    <Button onClick={saveRecipe}>저장</Button>
+                                    <Button onClick={saveRecipe}>{t('cost.save')}</Button>
                                 </div>
                             </div>
                         </>
@@ -646,22 +653,24 @@ function CostAnalysis({ onBack }) {
 
     const analysisCard = (
         <StatCard
-            title="메뉴별 마진"
+            title={t('cost.marginTitle')}
             icon="📊"
             loading={loading}
             wide
-            subtitle={analysis.length > 0 ? `평균 마진율 ${(avgMargin * 100).toFixed(0)}%` : null}
+            subtitle={
+                analysis.length > 0 ? t('cost.avgMarginSubtitle', { percent: (avgMargin * 100).toFixed(0) }) : null
+            }
         >
             <div className="cost-summary">
                 <div className="item">
-                    <span className="k">평균 마진율</span>
+                    <span className="k">{t('cost.avgMargin')}</span>
                     <span className="v">{(avgMargin * 100).toFixed(0)}%</span>
                 </div>
                 {profitRanking[0] && (
                     <div className="item">
-                        <span className="k">잔당 순익 1위</span>
+                        <span className="k">{t('cost.topProfit')}</span>
                         <span className="v">
-                            {profitRanking[0].name} · {won(profitRanking[0].profit)}원
+                            {profitRanking[0].name} · {wonText(profitRanking[0].profit)}
                         </span>
                     </div>
                 )}
@@ -671,11 +680,11 @@ function CostAnalysis({ onBack }) {
                 <table className="cost-table">
                     <thead>
                         <tr>
-                            <th className="l">메뉴</th>
-                            <th>판매가</th>
-                            <th>원가</th>
-                            <th>잔당 순익</th>
-                            <th>마진율</th>
+                            <th className="l">{t('cost.colMenu')}</th>
+                            <th>{t('cost.colSell')}</th>
+                            <th>{t('cost.colCost')}</th>
+                            <th>{t('cost.colProfit')}</th>
+                            <th>{t('cost.colMargin')}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -683,8 +692,10 @@ function CostAnalysis({ onBack }) {
                             <tr key={r.menu_id}>
                                 <td className="l">
                                     {r.name}
-                                    {r.manual && <span className="badge manual">수동</span>}
-                                    {!r.manual && !r.hasRecipe && <span className="badge norecipe">레시피 없음</span>}
+                                    {r.manual && <span className="badge manual">{t('cost.manualBadge')}</span>}
+                                    {!r.manual && !r.hasRecipe && (
+                                        <span className="badge norecipe">{t('cost.noRecipeBadge')}</span>
+                                    )}
                                 </td>
                                 <td>{won(r.price)}</td>
                                 <td>{won(r.cost)}</td>
@@ -700,7 +711,9 @@ function CostAnalysis({ onBack }) {
                 data={profitRanking}
                 label={(r) => r.name}
                 value={(r) => r.profit}
-                sublabel={(r) => `${won(r.profit)}원 · 마진 ${(r.margin * 100).toFixed(0)}%`}
+                sublabel={(r) =>
+                    t('cost.profitMargin', { profit: wonText(r.profit), percent: (r.margin * 100).toFixed(0) })
+                }
                 highlightTop={3}
             />
         </StatCard>
@@ -709,7 +722,11 @@ function CostAnalysis({ onBack }) {
     // 원재료 관리 탭
     if (view === 'ingredients') {
         return (
-            <StatsLayout title="🧺 원재료 관리" onBack={() => setView('analysis')} actions={<AdminUserMenu />}>
+            <StatsLayout
+                title={t('cost.titleIngredients')}
+                onBack={() => setView('analysis')}
+                actions={<AdminUserMenu />}
+            >
                 {styleTag}
                 {ingredientsCard}
             </StatsLayout>
@@ -719,7 +736,7 @@ function CostAnalysis({ onBack }) {
     // 메뉴별 레시피 탭
     if (view === 'recipes') {
         return (
-            <StatsLayout title="📝 메뉴별 레시피" onBack={() => setView('analysis')} actions={<AdminUserMenu />}>
+            <StatsLayout title={t('cost.titleRecipes')} onBack={() => setView('analysis')} actions={<AdminUserMenu />}>
                 {styleTag}
                 {recipeCard}
             </StatsLayout>
@@ -728,7 +745,7 @@ function CostAnalysis({ onBack }) {
 
     // 기본: 원가·순익 분석(통계) — 우측 상단 버튼으로 편집 탭 이동
     return (
-        <StatsLayout title="💰 원가 · 순익 분석" onBack={onBack} actions={<AdminUserMenu />} pageActions={navActions}>
+        <StatsLayout title={t('cost.titleMain')} onBack={onBack} actions={<AdminUserMenu />} pageActions={navActions}>
             {styleTag}
             {analysisCard}
         </StatsLayout>
