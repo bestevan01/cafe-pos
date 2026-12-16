@@ -250,6 +250,7 @@ function MenuDashboard({ onBack }) {
 
                 /* 버튼 및 뱃지 스타일 */
                 .tr-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 4px; margin-bottom: 8px; background: none; border: none; border-bottom: 1px dashed var(--border-color, #ccc); color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+                .tr-divider { border: none; border-top: 1px dashed var(--border-color, #ccc); margin: 4px 0 12px; }
                 .tr-chips { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
                 .tr-chip { font-size: 0.7rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--success-bg); color: var(--success); }
                 .tr-chip.empty { background: var(--bg-color, #f0f0f0); color: var(--text-secondary, #999); text-decoration: line-through; }
@@ -372,6 +373,7 @@ function MenuDashboard({ onBack }) {
                                     className="menu-input"
                                     maxLength={100}
                                 />
+                                <hr className="tr-divider" />
                             </>
                         )}
                         <input
