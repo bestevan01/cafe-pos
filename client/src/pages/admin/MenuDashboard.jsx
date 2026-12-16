@@ -40,6 +40,8 @@ function MenuDashboard({ onBack }) {
     const [menuList, setMenuList] = useState(/** @type {import('../../types').Menu[]} */ ([]));
     const [editingId, setEditingId] = useState(/** @type {string|null} */ (null));
     const [formData, setFormData] = useState(EMPTY_FORM);
+    // 다른 언어 이름 칸은 기본으로 접어 둔다. 번역이 있는 메뉴를 수정할 때는 펼친다.
+    const [showTranslations, setShowTranslations] = useState(false);
     // 드래그 중에는 최신 목록을 클로저가 아니라 ref로 읽는다(포인터 이벤트가 렌더보다 자주 온다).
     const menuRef = useRef(menuList);
     useEffect(() => {
@@ -173,6 +175,7 @@ function MenuDashboard({ onBack }) {
             name_en: menu.name_en ?? '',
             name_vi: menu.name_vi ?? '',
         });
+        setShowTranslations(Boolean(menu.name_en || menu.name_vi));
         // 모바일 환경 UX: 수정 버튼 클릭 시 폼 위치로 스크롤 이동
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -246,6 +249,7 @@ function MenuDashboard({ onBack }) {
                 .menu-hint { margin: 0 0 10px; font-size: 0.85rem; color: var(--text-secondary, #888); }
 
                 /* 버튼 및 뱃지 스타일 */
+                .tr-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 4px; margin-bottom: 8px; background: none; border: none; border-bottom: 1px dashed var(--border-color, #ccc); color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
                 .tr-chips { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
                 .tr-chip { font-size: 0.7rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--success-bg); color: var(--success); }
                 .tr-chip.empty { background: var(--bg-color, #f0f0f0); color: var(--text-secondary, #999); text-decoration: line-through; }
@@ -341,22 +345,35 @@ function MenuDashboard({ onBack }) {
                             className="menu-input"
                             required
                         />
-                        <input
-                            name="name_en"
-                            placeholder={t('menu.nameEnPlaceholder')}
-                            value={formData.name_en}
-                            onChange={handleInputChange}
-                            className="menu-input"
-                            maxLength={100}
-                        />
-                        <input
-                            name="name_vi"
-                            placeholder={t('menu.nameViPlaceholder')}
-                            value={formData.name_vi}
-                            onChange={handleInputChange}
-                            className="menu-input"
-                            maxLength={100}
-                        />
+                        <button
+                            type="button"
+                            className="tr-toggle"
+                            aria-expanded={showTranslations}
+                            onClick={() => setShowTranslations((v) => !v)}
+                        >
+                            <span>{t('menu.translationsToggle')}</span>
+                            <span aria-hidden="true">{showTranslations ? '▲' : '▼'}</span>
+                        </button>
+                        {showTranslations && (
+                            <>
+                                <input
+                                    name="name_en"
+                                    placeholder={t('menu.nameEnPlaceholder')}
+                                    value={formData.name_en}
+                                    onChange={handleInputChange}
+                                    className="menu-input"
+                                    maxLength={100}
+                                />
+                                <input
+                                    name="name_vi"
+                                    placeholder={t('menu.nameViPlaceholder')}
+                                    value={formData.name_vi}
+                                    onChange={handleInputChange}
+                                    className="menu-input"
+                                    maxLength={100}
+                                />
+                            </>
+                        )}
                         <input
                             name="price"
                             type="number"

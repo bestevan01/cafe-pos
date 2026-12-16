@@ -142,7 +142,8 @@
     "edit": "Edit",
     "nameEnPlaceholder": "English name (optional · Korean is shown if empty)",
     "nameViPlaceholder": "Vietnamese name (optional · Korean is shown if empty)",
-    "chipsTitle": "Languages with a translation are highlighted. In an empty language the Korean name is shown."
+    "chipsTitle": "Languages with a translation are highlighted. In an empty language the Korean name is shown.",
+    "translationsToggle": "Names in other languages"
   },
   "events": {
     "loadFailed": "Could not load the event screen data. Please try again shortly.",
