@@ -10,6 +10,8 @@ import { useNotification } from '../../hooks/useNotification';
 import { useAdminView } from '../../hooks/useAdminView';
 import { getStoreInfo } from '../../utils/storeInfo';
 import HygienePhoto from '../../components/HygienePhoto';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { hygieneCategoryLabel } from '../../utils/hygieneCategories';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
@@ -17,8 +19,6 @@ const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getIte
 /** 'YYYY-MM-DD' (로컬 기준). toISOString은 UTC로 밀려 하루 어긋난다. */
 const ymd = (/** @type {Date} */ d) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** 이번 달(0) / 지난 달(-1)의 1일~말일. 말일은 다음 달 0일로 구한다. */
 const monthRange = (/** @type {number} */ offset) => {
@@ -30,14 +30,16 @@ const monthRange = (/** @type {number} */ offset) => {
 };
 
 /** 결과 상태를 사람이 읽는 말로. 수정 이력에 'ok → fail'처럼 코드가 그대로 나오면 읽기 어렵다. */
-const STATUS_NAME = /** @type {Record<string, string>} */ ({ ok: '양호', fail: '미흡', na: '해당 없음' });
+const statusName = (/** @type {string} */ s) => i18n.t(`hygiene:dash.statusName.${s}`, { defaultValue: s });
 
 /**
  * 기록의 회차 이름. 제출할 때 복사해 둔 이름을 쓴다(회차를 바꿔도 그날 부르던 이름 그대로).
  * 이름을 복사하기 전 기록은 서버가 오전·오후로 채워 두지만, 혹시 비어 있으면 키로 짐작한다.
  * @param {{slot: string, slot_label?: string|null}} c
  */
-const slotName = (c) => c.slot_label || (c.slot === 'pm' ? '오후' : c.slot === 'am' ? '오전' : c.slot);
+const slotName = (c) =>
+    c.slot_label ||
+    (c.slot === 'pm' ? i18n.t('hygiene:dash.slotPm') : c.slot === 'am' ? i18n.t('hygiene:dash.slotAm') : c.slot);
 
 /** 'YYYY-MM-DD'의 ISO 요일(1=월 … 7=일). 서버가 회차 요일을 같은 숫자로 저장한다. */
 const isoDayOf = (/** @type {string} */ ds) => {
@@ -100,7 +102,8 @@ const photosOf = (/** @type {any} */ detail, /** @type {any} */ itemId) =>
 /** 서버가 'YYYY-MM-DD' 문자열로 준다. new Date(문자열)은 UTC로 해석돼 하루 밀리므로 직접 쪼갠다. */
 const weekdayOf = (/** @type {string} */ ds) => {
     const [y, m, d] = ds.split('-').map(Number);
-    return WEEKDAYS[new Date(y, m - 1, d).getDay()];
+    const dow = new Date(y, m - 1, d).getDay(); // 0=일
+    return i18n.t(`common:weekdays.${dow === 0 ? 7 : dow}`);
 };
 
 /**
@@ -120,7 +123,7 @@ const hhmm = (/** @type {string} */ v) => {
 };
 
 /** 빈 글은 '(없음)'으로 보여준다. 아무것도 안 뜨면 지워진 것인지 원래 없던 것인지 알 수 없다. */
-const textOr = (/** @type {string|null|undefined} */ v) => (v && v.trim() ? v : '(없음)');
+const textOr = (/** @type {string|null|undefined} */ v) => (v && v.trim() ? v : i18n.t('hygiene:dash.none'));
 
 /**
  * 한 번의 수정으로 무엇이 바뀌었는지.
@@ -133,7 +136,8 @@ const textOr = (/** @type {string|null|undefined} */ v) => (v && v.trim() ? v : 
  * @param {{changes: any}} props
  */
 function EditChanges({ changes: ch }) {
-    if (!ch) return <span className="hyg-edit-what">수정함</span>;
+    const { t } = useTranslation('hygiene');
+    if (!ch) return <span className="hyg-edit-what">{t('dash.edited')}</span>;
     return (
         <span className="hyg-edit-what">
             {(ch.items ?? []).map((/** @type {any} */ it, /** @type {number} */ j) => {
@@ -144,12 +148,12 @@ function EditChanges({ changes: ch }) {
                         {it.from !== it.to && (
                             <b>
                                 {' '}
-                                {STATUS_NAME[it.from] ?? it.from} → {STATUS_NAME[it.to] ?? it.to}
+                                {statusName(it.from)} → {statusName(it.to)}
                             </b>
                         )}
                         {noteChanged && (
                             <span className="hyg-edit-text">
-                                사유 <s>{textOr(it.noteFrom)}</s> → {textOr(it.noteTo)}
+                                {t('dash.reason')} <s>{textOr(it.noteFrom)}</s> → {textOr(it.noteTo)}
                             </span>
                         )}
                     </span>
@@ -158,14 +162,16 @@ function EditChanges({ changes: ch }) {
             {ch.memoChanged && (
                 <span className="hyg-edit-item">
                     <span className="hyg-edit-text">
-                        특이사항 <s>{textOr(ch.memoFrom)}</s> → {textOr(ch.memoTo)}
+                        {t('dash.memoLabel')} <s>{textOr(ch.memoFrom)}</s> → {textOr(ch.memoTo)}
                     </span>
                 </span>
             )}
-            {ch.photos?.added > 0 && <span className="hyg-edit-item">사진 {ch.photos.added}장 추가</span>}
+            {ch.photos?.added > 0 && (
+                <span className="hyg-edit-item">{t('dash.photosAdded', { count: ch.photos.added })}</span>
+            )}
             {ch.photos?.removed > 0 && (
                 <span className="hyg-edit-item">
-                    사진 {ch.photos.removed}장 삭제
+                    {t('dash.photosRemoved', { count: ch.photos.removed })}
                     {removedLabels(ch) && <span className="hyg-edit-text">{removedLabels(ch)}</span>}
                 </span>
             )}
@@ -178,10 +184,11 @@ function EditChanges({ changes: ch }) {
  * @param {{edits: any[]}} props
  */
 function EditLog({ edits }) {
+    const { t } = useTranslation('hygiene');
     if (!edits || edits.length === 0) return null;
     return (
         <div className="hyg-edits">
-            <p className="hyg-group-name">수정 이력</p>
+            <p className="hyg-group-name">{t('dash.editLog')}</p>
             {edits.map((/** @type {any} */ e, /** @type {number} */ i) => (
                 <div className="hyg-edit" key={i}>
                     <span className="hyg-edit-who">
@@ -202,6 +209,7 @@ function EditLog({ edits }) {
  * @param {() => void} props.onBack
  */
 function HygieneDashboard({ onBack }) {
+    const { t } = useTranslation('hygiene');
     const [view, setView] = useAdminView('hygiene', 'records'); // 'records'(기본) | 'items'
     const [checks, setChecks] = useState(/** @type {any[]} */ ([]));
     // 날짜별 회차 이력과, 설정하기 전의 기본 회차. 보고서가 그날 기준으로 줄을 그리는 데 쓴다.
@@ -227,7 +235,7 @@ function HygieneDashboard({ onBack }) {
             setPlans(res.data.plans ?? []);
             setDefaultPlan(res.data.default_plan ?? []);
         } catch {
-            notify('점검 기록을 불러오지 못했습니다.', { icon: '⚠️' });
+            notify(i18n.t('hygiene:dash.loadFailed'), { icon: '⚠️' });
         } finally {
             setLoading(false);
         }
@@ -264,7 +272,7 @@ function HygieneDashboard({ onBack }) {
             const res = await axios.get(`/api/admin/hygiene/checks/${id}`, authCfg());
             setDetail(res.data);
         } catch {
-            notify('상세를 불러오지 못했습니다.', { icon: '⚠️' });
+            notify(i18n.t('hygiene:dash.detailFailed'), { icon: '⚠️' });
         }
     };
 
@@ -337,23 +345,23 @@ function HygieneDashboard({ onBack }) {
 
     return (
         <StatsLayout
-            title="🧼 위생 점검"
+            title={t('dash.title')}
             onBack={onBack}
             actions={<AdminUserMenu />}
             pageActions={
                 <>
                     <Button variant="secondary" icon="⚙️" onClick={() => setView('items')}>
-                        점검 설정
+                        {t('dash.settings')}
                     </Button>
                     <Button variant="secondary" icon="🖨️" onClick={() => window.print()} disabled={loading}>
-                        보고서 출력
+                        {t('dash.print')}
                     </Button>
                     {/* 보고서는 보통 달 단위로 낸다. 기본 30일 구간이면 달 경계와 어긋나 손으로 맞춰야 한다. */}
                     <Button variant="ghost" size="sm" onClick={() => setRange(monthRange(0))}>
-                        이번 달
+                        {t('dash.thisMonth')}
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => setRange(monthRange(-1))}>
-                        지난 달
+                        {t('dash.lastMonth')}
                     </Button>
                     <input
                         type="date"
@@ -463,12 +471,14 @@ function HygieneDashboard({ onBack }) {
             `}</style>
 
             <StatCard
-                title="점검 기록"
+                title={t('dash.records')}
                 icon="🗒️"
                 wide
                 loading={loading}
                 empty={checks.length === 0}
-                subtitle={checks.length > 0 ? `${checks.length}건 · 미흡 ${failDays}일` : null}
+                subtitle={
+                    checks.length > 0 ? t('dash.recordsSubtitle', { count: checks.length, days: failDays }) : null
+                }
             >
                 {checks.map((c) => {
                     const fail = Number(c.fail_count);
@@ -486,7 +496,7 @@ function HygieneDashboard({ onBack }) {
                                 </span>
                                 <span className="hyg-spacer" />
                                 <span className={`hyg-pill ${fail > 0 ? 'fail' : 'ok'}`}>
-                                    {fail > 0 ? `미흡 ${fail}건` : '이상 없음'}
+                                    {fail > 0 ? t('dash.failCount', { count: fail }) : t('dash.allGood')}
                                 </span>
                                 <span className="hyg-arrow">{openId === c.id ? '▲' : '▼'}</span>
                             </button>
@@ -494,7 +504,7 @@ function HygieneDashboard({ onBack }) {
                             {openId === c.id && (
                                 <div className="hyg-detail">
                                     {!detail ? (
-                                        <p className="hyg-loading">불러오는 중…</p>
+                                        <p className="hyg-loading">{t('dash.loading')}</p>
                                     ) : (
                                         <>
                                             {[
@@ -532,7 +542,7 @@ function HygieneDashboard({ onBack }) {
                                                                                         removedBy={
                                                                                             ph.status === 'removed'
                                                                                                 ? (ph.removed_by_name ??
-                                                                                                  '알 수 없음')
+                                                                                                  t('dash.unknown'))
                                                                                                 : undefined
                                                                                         }
                                                                                         removedAt={ph.removed_at}
@@ -546,7 +556,11 @@ function HygieneDashboard({ onBack }) {
                                                         ))}
                                                 </div>
                                             ))}
-                                            {detail.memo && <div className="hyg-memo">특이사항: {detail.memo}</div>}
+                                            {detail.memo && (
+                                                <div className="hyg-memo">
+                                                    {t('dash.memoLabel')}: {detail.memo}
+                                                </div>
+                                            )}
                                             <EditLog edits={detail.edits} />
                                         </>
                                     )}
@@ -561,34 +575,49 @@ function HygieneDashboard({ onBack }) {
             <div className="hyg-report">
                 <div className="rp-head">
                     <p className="rp-store">{store ? store.label : 'Baek\u2019s Cafe'}</p>
-                    <p className="rp-title">위생 점검 기록 보고서</p>
+                    <p className="rp-title">{t('report.title')}</p>
                     <p className="rp-meta">
-                        점검 기간 {range.from} ~ {range.to} · 출력일 {ymd(printedAt)}
+                        {t('report.period', { from: range.from, to: range.to, printed: ymd(printedAt) })}
                     </p>
                 </div>
 
                 <div className="rp-sum">
                     <span>
-                        점검 실시 <b>{checkedDays}</b>일 ({checks.length}건)
+                        <Trans
+                            i18nKey="report.checkedDays"
+                            ns="hygiene"
+                            values={{ days: checkedDays, count: checks.length }}
+                            components={{ b: <b /> }}
+                        />
                     </span>
                     <span>
-                        미흡 <b>{totalFails}</b>건 ({failDays}일)
+                        <Trans
+                            i18nKey="report.fails"
+                            ns="hygiene"
+                            values={{ count: totalFails, days: failDays }}
+                            components={{ b: <b /> }}
+                        />
                     </span>
                     <span>
-                        모든 회차 완료 <b>{allDone}</b> / {checkedDays}일
+                        <Trans
+                            i18nKey="report.allDone"
+                            ns="hygiene"
+                            values={{ done: allDone, days: checkedDays }}
+                            components={{ b: <b /> }}
+                        />
                     </span>
                 </div>
 
-                <p className="rp-h2">일자별 점검 현황</p>
+                <p className="rp-h2">{t('report.daily')}</p>
                 <table className="rp-table">
                     <thead>
                         <tr>
-                            <th style={{ width: '16%' }}>일자</th>
-                            <th style={{ width: '8%' }}>구분</th>
-                            <th style={{ width: '14%' }}>점검자</th>
-                            <th style={{ width: '12%' }}>점검 시각</th>
-                            <th style={{ width: '12%' }}>미흡</th>
-                            <th>특이사항</th>
+                            <th style={{ width: '16%' }}>{t('report.colDate')}</th>
+                            <th style={{ width: '8%' }}>{t('report.colSlot')}</th>
+                            <th style={{ width: '14%' }}>{t('report.colChecker')}</th>
+                            <th style={{ width: '12%' }}>{t('report.colTime')}</th>
+                            <th style={{ width: '12%' }}>{t('report.colFail')}</th>
+                            <th>{t('report.colMemo')}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -600,7 +629,7 @@ function HygieneDashboard({ onBack }) {
                                               {date} ({weekdayOf(date)})
                                           </td>
                                           <td className="rp-none" colSpan={5}>
-                                              기록 없음
+                                              {t('report.noRecord')}
                                           </td>
                                       </tr>,
                                   ]
@@ -626,7 +655,7 @@ function HygieneDashboard({ onBack }) {
                                                   </>
                                               ) : (
                                                   <td className="rp-none" colSpan={4}>
-                                                      기록 없음
+                                                      {t('report.noRecord')}
                                                   </td>
                                               )}
                                           </tr>
@@ -638,13 +667,13 @@ function HygieneDashboard({ onBack }) {
 
                 {totalFails > 0 && (
                     <>
-                        <p className="rp-h2">미흡 내역 및 조치</p>
+                        <p className="rp-h2">{t('report.failSection')}</p>
                         <table className="rp-table">
                             <thead>
                                 <tr>
-                                    <th style={{ width: '18%' }}>일자</th>
-                                    <th style={{ width: '32%' }}>점검 항목</th>
-                                    <th>내용 및 조치</th>
+                                    <th style={{ width: '18%' }}>{t('report.colDate')}</th>
+                                    <th style={{ width: '32%' }}>{t('report.colItem')}</th>
+                                    <th>{t('report.colAction')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -667,15 +696,15 @@ function HygieneDashboard({ onBack }) {
 
                 {editRows.length > 0 && (
                     <>
-                        <p className="rp-h2">점검 기록 수정 이력</p>
+                        <p className="rp-h2">{t('report.editSection')}</p>
                         <table className="rp-table">
                             <thead>
                                 <tr>
-                                    <th style={{ width: '16%' }}>일자</th>
-                                    <th style={{ width: '8%' }}>구분</th>
-                                    <th style={{ width: '14%' }}>수정자</th>
-                                    <th style={{ width: '12%' }}>수정 시각</th>
-                                    <th>수정 내용</th>
+                                    <th style={{ width: '16%' }}>{t('report.colDate')}</th>
+                                    <th style={{ width: '8%' }}>{t('report.colSlot')}</th>
+                                    <th style={{ width: '14%' }}>{t('report.colEditor')}</th>
+                                    <th style={{ width: '12%' }}>{t('report.colEditTime')}</th>
+                                    <th>{t('report.colEditWhat')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -702,14 +731,15 @@ function HygieneDashboard({ onBack }) {
                 )}
 
                 <p className="rp-note">
-                    · 점검 항목의 문구는 점검 당시 기록된 그대로이며, 이후 체크리스트가 변경되어도 바뀌지 않습니다.
-                    <br />· 운영일 중 점검 기록이 없는 날은 &lsquo;기록 없음&rsquo;으로 표시됩니다(공휴일 등 임시 휴무
-                    포함).
-                    <br />· 날짜마다 그날 정해져 있던 점검 회차로 표시되며, 회차가 없는 요일(미운영일)은 기록이 있을
-                    때만 실립니다. 회차 설정을 바꾼 날부터 새 회차가 적용됩니다.
+                    {t('report.note1')}
+                    <br />
+                    {t('report.note2')}
+                    <br />
+                    {t('report.note3')}
                     {editRows.length > 0 && (
                         <>
-                            <br />· 수정 이력은 제출 후 같은 날 안에 고친 내역이며, 취소선은 고치기 전의 내용입니다.
+                            <br />
+                            {t('report.note4')}
                         </>
                     )}
                 </p>
