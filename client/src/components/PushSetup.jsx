@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
 import { useNotification } from '../hooks/useNotification';
 import {
     permission,
@@ -21,41 +22,17 @@ import {
  * 알림을 쓰는 다른 기능이 생겨도 이 컴포넌트를 그대로 쓴다.
  */
 
-/** 이유별로 '무엇을 하면 되는지'. 안내가 길어도 단계가 보이는 편이 낫다. */
-const GUIDES = /** @type {Record<string, {title: string, steps: string[], fixable: boolean}>} */ ({
-    'ios-home-screen': {
-        title: 'iPhone·iPad는 홈 화면에 추가해야 합니다',
-        steps: [
-            '사파리 아래쪽 공유 버튼(□↑)을 누릅니다',
-            '목록에서 「홈 화면에 추가」를 누릅니다',
-            '홈 화면에 생긴 아이콘으로 앱을 엽니다',
-            '이 화면에서 「알림 켜기」를 누릅니다',
-        ],
-        fixable: true,
-    },
-    'ios-wrong-browser': {
-        title: 'iPhone·iPad에서는 사파리로 열어야 합니다',
-        steps: ['사파리로 같은 주소를 엽니다', '공유 버튼 → 「홈 화면에 추가」', '생긴 아이콘으로 열어 알림을 켭니다'],
-        fixable: true,
-    },
-    // denied는 브라우저마다 경로가 완전히 달라서 여기 고정 문구를 두지 않는다.
-    // deniedSteps()가 지금 쓰는 브라우저에 맞는 순서를 준다.
-    insecure: {
-        title: 'https 주소로 접속해야 합니다',
-        steps: ['주소창이 http로 시작하는지 확인합니다', '관리자에게 올바른 주소를 문의해주세요'],
-        fixable: true,
-    },
-    unsupported: {
-        title: '이 브라우저는 백그라운드 알림을 지원하지 않습니다',
-        steps: ['크롬, 삼성 인터넷, 엣지 중 하나로 열어주세요'],
-        fixable: true,
-    },
-});
+/**
+ * 이유별로 '무엇을 하면 되는지'는 번역 파일(notifications.json의 push.guides)에 있다.
+ * denied는 브라우저마다 경로가 완전히 달라서 고정 문구를 두지 않고 deniedSteps()가 지금 쓰는 브라우저에 맞는 순서를 준다.
+ */
+const GUIDE_REASONS = ['ios-home-screen', 'ios-wrong-browser', 'insecure', 'unsupported'];
 
 /** 갤럭시 등 안드로이드에서만 필요한 추가 안내. 기능은 되는데 기기가 늦추는 경우다. */
 const isAndroid = () => typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent);
 
 function PushSetup() {
+    const { t } = useTranslation('notifications');
     const { notify } = useNotification();
     const [pushOn, setPushOn] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -96,13 +73,13 @@ function PushSetup() {
             if (r.ok) {
                 setPerm(permission());
                 await refresh();
-                notify('이제 탭을 닫아도 알림을 받습니다.', { icon: '🔔' });
+                notify(t('push.enabled'), { icon: '🔔' });
             } else {
                 setPerm(permission());
-                notify(r.advice || '알림 창에서 허용을 눌러주세요.', { icon: '🔕', duration: 0 });
+                notify(r.advice || t('push.allowPrompt'), { icon: '🔕', duration: 0 });
             }
         } catch {
-            notify('알림을 켜지 못했습니다.', { icon: '⚠️' });
+            notify(t('push.enableFailed'), { icon: '⚠️' });
         } finally {
             setBusy(false);
         }
@@ -113,7 +90,7 @@ function PushSetup() {
         try {
             await unsubscribePush(api);
             setPushOn(false);
-            notify('이 기기에서 알림을 껐습니다.', { icon: '🔕' });
+            notify(t('push.disabled'), { icon: '🔕' });
         } finally {
             setBusy(false);
         }
@@ -123,8 +100,13 @@ function PushSetup() {
     const guide = env.ok
         ? null
         : env.reason === 'denied'
-          ? { title: `${browserInfo().name}이(가) 알림을 막고 있습니다`, steps: deniedSteps() }
-          : GUIDES[env.reason];
+          ? { title: t('push.guides.denied.title', { browser: browserInfo().name }), steps: deniedSteps() }
+          : GUIDE_REASONS.includes(env.reason)
+            ? {
+                  title: t(`push.guides.${env.reason}.title`),
+                  steps: /** @type {string[]} */ (t(`push.guides.${env.reason}.steps`, { returnObjects: true })),
+              }
+            : undefined;
 
     return (
         <div className="ps-wrap">
@@ -151,25 +133,19 @@ function PushSetup() {
 
             <div className={`ps-state ${pushOn ? 'on' : ''}`}>
                 <span className="ps-text">
-                    <span className="ps-title">
-                        {pushOn ? '🔔 탭을 닫아도 알림을 받습니다' : '🔕 이 기기는 알림이 꺼져 있습니다'}
-                    </span>
+                    <span className="ps-title">{pushOn ? t('push.stateOn') : t('push.stateOff')}</span>
                     <span className="ps-sub">
-                        {pushOn
-                            ? '브라우저를 닫아둬도 알림이 옵니다. 기기마다 따로 켜야 하니, 쓰시는 기기가 여럿이면 각각에서 켜주세요.'
-                            : env.ok
-                              ? '아래 버튼을 누르면 브라우저가 알림 허용을 물어봅니다.'
-                              : '이 기기에서는 바로 켤 수 없습니다. 아래 안내를 따라주세요.'}
+                        {pushOn ? t('push.subOn') : env.ok ? t('push.subCanEnable') : t('push.subCannot')}
                     </span>
                 </span>
                 {pushOn ? (
                     <button className="ps-btn ghost" onClick={disable} disabled={busy}>
-                        {busy ? '처리 중…' : '알림 끄기'}
+                        {busy ? t('push.busy') : t('push.turnOff')}
                     </button>
                 ) : (
                     env.ok && (
                         <button className="ps-btn" onClick={enable} disabled={busy}>
-                            {busy ? '처리 중…' : '알림 켜기'}
+                            {busy ? t('push.busy') : t('push.turnOn')}
                         </button>
                     )
                 )}
@@ -190,23 +166,23 @@ function PushSetup() {
             {isAndroid() && (
                 <div className="ps-tips">
                     <button className="ps-tips-head" onClick={() => setOpenTips(!openTips)}>
-                        {openTips ? '▾' : '▸'} 갤럭시·안드로이드에서 알림이 늦게 오면
+                        {openTips ? '▾' : '▸'} {t('push.androidTips')}
                     </button>
                     {openTips && (
                         <ol className="ps-tips-body">
-                            <li>설정 → 배터리 → 절전 모드를 끕니다</li>
-                            <li>설정 → 배터리 → 백그라운드 사용 제한 → 「사용 안 함 앱」에서 브라우저를 뺍니다</li>
-                            <li>최근 앱 목록에서 브라우저를 밀어 닫지 않습니다(닫으면 알림이 끊깁니다)</li>
+                            {
+                                /** @type {string[]} */ (t('push.androidSteps', { returnObjects: true })).map(
+                                    (step, i) => (
+                                        <li key={i}>{step}</li>
+                                    ),
+                                )
+                            }
                         </ol>
                     )}
                 </div>
             )}
 
-            {perm === 'granted' && !pushOn && env.ok && (
-                <p className="ps-sub">
-                    알림 권한은 허용돼 있지만 이 기기가 아직 등록되지 않았습니다. 「알림 켜기」를 눌러주세요.
-                </p>
-            )}
+            {perm === 'granted' && !pushOn && env.ok && <p className="ps-sub">{t('push.notRegistered')}</p>}
         </div>
     );
 }

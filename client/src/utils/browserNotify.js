@@ -11,6 +11,7 @@
  * 부르는 쪽이 앱 안 토스트로 대신 보여주면 정보를 잃지 않는다.
  */
 
+import i18n from '../i18n';
 import { getStoreInfo } from './storeInfo';
 
 const STORAGE_KEY = 'browserAlertsOn';
@@ -250,16 +251,20 @@ function isIOSNonSafari() {
  * @returns {{id: string, name: string, platform: 'ios'|'android'|'desktop'}}
  */
 export function browserInfo() {
-    if (typeof navigator === 'undefined') return { id: 'other', name: '브라우저', platform: 'desktop' };
+    const other = i18n.t('notifications:push.browsers.other');
+    if (typeof navigator === 'undefined') return { id: 'other', name: other, platform: 'desktop' };
     const ua = navigator.userAgent;
+    /** @type {'ios'|'android'|'desktop'} */
     const platform = isIOS() ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
+    /** @param {string} id */
+    const named = (id) => ({ id, name: i18n.t(`notifications:push.browsers.${id}`), platform });
 
-    if (/EdgiOS|Edg\//.test(ua)) return { id: 'edge', name: '엣지', platform };
-    if (/SamsungBrowser/.test(ua)) return { id: 'samsung', name: '삼성 인터넷', platform };
-    if (/FxiOS|Firefox\//.test(ua)) return { id: 'firefox', name: '파이어폭스', platform };
-    if (/CriOS|Chrome\//.test(ua)) return { id: 'chrome', name: '크롬', platform };
-    if (/Safari\//.test(ua)) return { id: 'safari', name: '사파리', platform };
-    return { id: 'other', name: '브라우저', platform };
+    if (/EdgiOS|Edg\//.test(ua)) return named('edge');
+    if (/SamsungBrowser/.test(ua)) return named('samsung');
+    if (/FxiOS|Firefox\//.test(ua)) return named('firefox');
+    if (/CriOS|Chrome\//.test(ua)) return named('chrome');
+    if (/Safari\//.test(ua)) return named('safari');
+    return { id: 'other', name: other, platform };
 }
 
 /**
@@ -267,62 +272,24 @@ export function browserInfo() {
  *
  * 한 벌로 뭉뚱그리면 안 된다 — 크롬은 주소창 자물쇠에서 풀지만, macOS 사파리는 주소창에
  * 그런 것이 없고 메뉴 막대의 설정으로 들어가야 한다. 맞지 않는 안내는 없는 것만 못하다.
+ * 문구는 번역 파일(notifications.json의 push.denied)에 있고, 여기서는 어느 것을 쓸지만 고른다.
  *
  * @returns {string[]}
  */
 export function deniedSteps() {
     const { id, platform } = browserInfo();
+    /** @param {string} key */
+    const steps = (key) =>
+        /** @type {string[]} */ (i18n.t(`notifications:push.denied.${key}`, { returnObjects: true }));
 
-    if (platform === 'ios') {
-        // 홈 화면 앱은 iOS 설정 앱에서 관리한다. 사파리 안에는 해당 항목이 없다.
-        return [
-            'iPhone·iPad의 설정 앱을 엽니다',
-            '목록을 내려 홈 화면에 추가한 앱(Cafe POS)을 찾습니다',
-            '「알림」 → 「알림 허용」을 켭니다',
-            '앱으로 돌아와 다시 시도합니다',
-        ];
-    }
-    if (id === 'safari') {
-        return [
-            '화면 맨 위 메뉴 막대에서 Safari → 설정을 엽니다 (⌘ + ,)',
-            '「웹사이트」 탭을 누르고 왼쪽 목록에서 「알림」을 고릅니다',
-            '오른쪽 목록에서 이 사이트를 찾아 「허용」으로 바꿉니다',
-            '페이지를 새로고침한 뒤 다시 켭니다',
-        ];
-    }
-    if (id === 'firefox') {
-        return [
-            '주소창 왼쪽 자물쇠를 누릅니다',
-            '「알림」 옆의 「차단됨」에서 ✕ 를 눌러 설정을 지웁니다',
-            '페이지를 새로고침한 뒤 다시 켭니다',
-        ];
-    }
-    if (id === 'samsung') {
-        return [
-            '주소창 왼쪽 자물쇠를 누릅니다',
-            '「권한」 → 「알림」을 허용으로 바꿉니다',
-            '페이지를 새로고침한 뒤 다시 켭니다',
-        ];
-    }
-    if (id === 'edge') {
-        return [
-            '주소창 왼쪽 자물쇠를 누릅니다',
-            '「이 사이트에 대한 권한」에서 「알림」을 허용으로 바꿉니다',
-            '페이지를 새로고침한 뒤 다시 켭니다',
-        ];
-    }
+    // 홈 화면 앱은 iOS 설정 앱에서 관리한다. 사파리 안에는 해당 항목이 없다.
+    if (platform === 'ios') return steps('ios');
+    if (id === 'safari') return steps('safari');
+    if (id === 'firefox') return steps('firefox');
+    if (id === 'samsung') return steps('samsung');
+    if (id === 'edge') return steps('edge');
     // 크롬 계열(안드로이드 포함)
-    return platform === 'android'
-        ? [
-              '주소창 왼쪽 자물쇠를 누릅니다',
-              '「권한」 → 「알림」을 허용으로 바꿉니다',
-              '페이지를 새로고침한 뒤 다시 켭니다',
-          ]
-        : [
-              '주소창 왼쪽의 아이콘(자물쇠 또는 ⚙︎ 모양)을 누릅니다',
-              '「사이트 설정」을 열고 「알림」을 찾습니다',
-              '「허용」으로 바꾸고 페이지를 새로고침합니다',
-          ];
+    return steps(platform === 'android' ? 'chromeAndroid' : 'chromeDesktop');
 }
 
 /**
@@ -335,42 +302,22 @@ export function deniedSteps() {
  */
 export function pushEnvironment() {
     if (typeof window === 'undefined') return { ok: false, reason: 'no-window', advice: '' };
+    /** @param {string} key */
+    const advice = (key) => i18n.t(`notifications:push.advice.${key}`);
 
     // 보안 컨텍스트가 아니면 서비스 워커 자체가 등록되지 않는다(localhost는 예외).
-    if (!window.isSecureContext) {
-        return {
-            ok: false,
-            reason: 'insecure',
-            advice: 'https 주소로 접속해야 알림을 쓸 수 있습니다. 주소창을 확인해주세요.',
-        };
-    }
-    if (isIOSNonSafari()) {
-        return {
-            ok: false,
-            reason: 'ios-wrong-browser',
-            advice: 'iPhone·iPad에서는 사파리로 열어야 알림을 쓸 수 있습니다. 크롬을 포함한 다른 브라우저는 애플 제약으로 불가합니다.',
-        };
-    }
-    if (isIOS() && !isStandalone()) {
-        return {
-            ok: false,
-            reason: 'ios-home-screen',
-            advice: '사파리 아래 공유 버튼 → 홈 화면에 추가를 누른 뒤, 생긴 아이콘으로 열어서 다시 시도해주세요.',
-        };
-    }
+    if (!window.isSecureContext) return { ok: false, reason: 'insecure', advice: advice('insecure') };
+    if (isIOSNonSafari()) return { ok: false, reason: 'ios-wrong-browser', advice: advice('iosWrongBrowser') };
+    if (isIOS() && !isStandalone()) return { ok: false, reason: 'ios-home-screen', advice: advice('iosHomeScreen') };
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        return {
-            ok: false,
-            reason: 'unsupported',
-            advice: '이 브라우저는 백그라운드 알림을 지원하지 않습니다. 크롬이나 삼성 인터넷으로 열어주세요.',
-        };
+        return { ok: false, reason: 'unsupported', advice: advice('unsupported') };
     }
     if (permission() === 'denied') {
         return {
             ok: false,
             reason: 'denied',
             // 구체적인 경로는 deniedSteps()가 브라우저별로 알려준다.
-            advice: `${browserInfo().name}이(가) 알림을 막고 있습니다. 아래 순서대로 풀어주세요.`,
+            advice: i18n.t('notifications:push.advice.denied', { browser: browserInfo().name }),
         };
     }
     return { ok: true, reason: 'ok', advice: '' };
