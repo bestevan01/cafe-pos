@@ -43,7 +43,8 @@
     "removed": "삭제됨 · {{by}}",
     "deleteAria": "사진 삭제",
     "zoomedAlt": "점검 사진 확대",
-    "zoomHint": "두 손가락이나 두 번 누르기로 확대·축소 · 끌어서 이동"
+    "zoomHint": "두 손가락이나 두 번 누르기로 확대·축소 · 끌어서 이동",
+    "uploadFailed": "업로드 실패 ({{status}})"
   },
   "guide": {
     "loadFailed": "안내 문구를 불러오지 못했습니다.",

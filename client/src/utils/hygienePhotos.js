@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import axios from 'axios';
 
 const authCfg = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
@@ -28,7 +29,7 @@ export async function uploadHygienePhoto(file, itemId) {
     });
     if (!put.ok) {
         // CORS에 막히면 여기까지 오지 못하고 fetch가 예외로 끝난다.
-        throw new Error(`업로드 실패 (${put.status})`);
+        throw new Error(i18n.t('hygiene:photo.uploadFailed', { status: put.status }));
     }
 
     // 3) 서버에 알림. 서버가 R2에 실제 크기·타입을 다시 확인한다.
