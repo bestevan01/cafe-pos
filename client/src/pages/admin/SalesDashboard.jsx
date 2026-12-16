@@ -278,12 +278,14 @@ function SalesDashboard({ onBack }) {
               ).sort((a, b) => a - b);
 
     const periodLabel = useMemo(() => {
-        let label = t('sales.periodYM', { year: selectedYear, month: selectedMonth });
-        if (selectedDay !== 'all') label += t('sales.periodDay', { day: selectedDay });
-        if (selectedHour !== 'all') label += t('sales.periodHour', { hour: selectedHour });
+        const monthName = tc(`months.${Number(selectedMonth)}`);
+        const p = { year: selectedYear, monthName, day: selectedDay, hour: selectedHour };
+        // 연월 / 연월일 / 연월일시를 통째로 한 문장 틀로 만든다(언어마다 어순이 달라 이어 붙일 수 없다).
+        let label = t('sales.periodYM', p);
+        if (selectedDay !== 'all') label = t(selectedHour !== 'all' ? 'sales.periodYMDH' : 'sales.periodYMD', p);
         if (selectedPaymentMethod !== 'all') label += ` (${t(`sales.periodMethod.${payKey(selectedPaymentMethod)}`)})`;
         return label;
-    }, [t, selectedYear, selectedMonth, selectedDay, selectedHour, selectedPaymentMethod]);
+    }, [t, tc, selectedYear, selectedMonth, selectedDay, selectedHour, selectedPaymentMethod]);
 
     // ---------------------------------------------------------
     // [6] 렌더링 (Render)
@@ -506,7 +508,7 @@ function SalesDashboard({ onBack }) {
                             >
                                 {getAvailableMonths().map((month) => (
                                     <option key={String(month)} value={String(month)}>
-                                        {tc('units.month', { n: month })}
+                                        {tc(`months.${Number(month)}`)}
                                     </option>
                                 ))}
                             </select>

@@ -181,7 +181,7 @@ router.post('', authenticateToken, async (req, res) => {
                 200,
                 'event_limit',
                 `해당 이벤트 한도를 초과했습니다. (오늘 남은 수량: ${event.daily_limit - event.current_used_count}잔)`,
-                { remaining: event.daily_limit - event.current_used_count },
+                { count: event.daily_limit - event.current_used_count },
             );
         }
 

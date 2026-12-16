@@ -178,7 +178,7 @@
   "slot_delete_failed": "Không xóa được lượt.",
   "shot_not_allowed": "Món này không thể thêm shot: {{name}}. Vui lòng tải lại màn hình rồi thêm lại.",
   "menu_unknown": "Món không xác định: {{name}}",
-  "event_limit": "Đã vượt giới hạn của sự kiện này. (Số lượng còn lại hôm nay: {{remaining}} ly)",
+  "event_limit": "Đã vượt giới hạn của sự kiện này. (Số lượng còn lại hôm nay: {{count}} ly)",
   "unit_in_use": "Có {{count}} mặt hàng đang dùng \"{{name}}\". Vui lòng đổi đơn vị của các mặt hàng trước.",
   "login_rate_limited": "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau khoảng {{minutes}} phút.",
   "password_policy": "Mật khẩu phải có ít nhất 8 ký tự và bao gồm chữ cái, số và ký tự đặc biệt.",

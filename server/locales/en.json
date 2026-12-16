@@ -1,7 +1,8 @@
 {
   "alert": {
     "inventoryLow": {
-      "title": "{{count}} item(s) need reordering",
+      "title_one": "{{count}} item needs reordering",
+      "title_other": "{{count}} items need reordering",
       "body": "{{head}}{{more}}\n(Based on the {{date}} {{slot}} count)",
       "more": " and {{n}} more"
     },

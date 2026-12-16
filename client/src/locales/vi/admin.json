@@ -205,9 +205,9 @@
       "event": "Sự kiện",
       "cash": "Tiền mặt"
     },
-    "periodYM": "Tháng {{month}}/{{year}}",
-    "periodDay": " ngày {{day}}",
-    "periodHour": " {{hour}} giờ",
+    "periodYM": "{{monthName}} năm {{year}}",
+    "periodYMD": "Ngày {{day}} {{monthName}} năm {{year}}",
+    "periodYMDH": "{{hour}} giờ, ngày {{day}} {{monthName}} năm {{year}}",
     "periodMethod": {
       "bank": "Chuyển khoản",
       "event": "Sự kiện",

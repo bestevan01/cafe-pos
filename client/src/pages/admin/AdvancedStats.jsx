@@ -150,14 +150,18 @@ function AdvancedStats({ onBack }) {
                 wide
                 loading={loading}
                 empty={stats.itemStats.length === 0}
-                subtitle={stats.itemStats.length > 0 ? tc('units.menus', { n: stats.itemStats.length }) : null}
+                subtitle={
+                    stats.itemStats.length > 0
+                        ? tc('units.menus', { count: stats.itemStats.length, num: stats.itemStats.length })
+                        : null
+                }
             >
                 <BarList
                     data={stats.itemStats}
                     label={(i) => displayOrderItemName(i.menu_name)}
                     value={(i) => i.total_sales}
                     sublabel={(i) =>
-                        `${tc('units.cups', { n: formatNumber(i.total_qty) })} · ${formatWon(i.total_sales)}`
+                        `${tc('units.cups', { count: i.total_qty, num: formatNumber(i.total_qty) })} · ${formatWon(i.total_sales)}`
                     }
                     highlightTop={3}
                 />

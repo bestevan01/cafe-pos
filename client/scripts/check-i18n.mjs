@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const localesDir = path.join(root, 'src', 'locales');
 const BASE = 'ko';
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 const TARGETS = ['en', 'vi'];
 const strict = process.argv.includes('--strict');
 const hardcoded = process.argv.includes('--hardcoded');
@@ -68,17 +69,35 @@ for (const file of files) {
             if (strict) fail(`${lng}/${file}: 파일이 없습니다`);
             continue;
         }
+        // 복수형 키(key_one, key_other …)는 한국어의 key 하나에 대응한다.
+        const baseOf = (key) => key.replace(PLURAL_SUFFIX, '');
+        /** @type {Map<string, string[]>} 한국어 키 → 그 번역 변형들(복수형이면 여러 개) */
+        const variants = new Map();
         for (const key of Object.keys(tr)) {
-            if (!(key in ko)) fail(`${lng}/${file}: 한국어에 없는 키 '${key}'`);
+            const base = key in ko ? key : baseOf(key);
+            if (!(base in ko)) fail(`${lng}/${file}: 한국어에 없는 키 '${key}'`);
+            else variants.set(base, [...(variants.get(base) ?? []), key]);
         }
         for (const [key, value] of Object.entries(ko)) {
-            if (!(key in tr) || tr[key] === '') {
+            const keys = variants.get(key) ?? [];
+            if (keys.length === 0 || keys.every((k) => tr[k] === '')) {
                 missing[lng]++;
                 if (strict) fail(`${lng}/${file}: 번역 없음 '${key}'`);
-            } else if (placeholders(tr[key]) !== placeholders(value)) {
-                fail(
-                    `${lng}/${file}: '${key}'의 {{값}}이 한국어와 다릅니다 (${placeholders(value) || '없음'} ↔ ${placeholders(tr[key]) || '없음'})`,
-                );
+                continue;
+            }
+            for (const k of keys) {
+                // _other(또는 복수형이 아닌 키)는 한국어와 같아야 한다. _one 등은 숫자를 글자로 풀어 쓸 수 있어 부분집합이면 된다.
+                const isMain = k === key || k.endsWith('_other');
+                const got = placeholders(tr[k]);
+                const want = placeholders(value);
+                const ok = isMain
+                    ? got === want
+                    : got
+                          .split(',')
+                          .filter(Boolean)
+                          .every((x) => want.split(',').includes(x));
+                if (!ok)
+                    fail(`${lng}/${file}: '${k}'의 {{값}}이 한국어와 다릅니다 (${want || '없음'} ↔ ${got || '없음'})`);
             }
         }
     }

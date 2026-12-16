@@ -29,7 +29,16 @@ function lookup(obj, path) {
  * @param {Record<string, string|number>} [params]  문장 안의 {{값}}
  */
 function tr(lang, key, params = {}) {
-    const template = lookup(catalogs[lang ?? ''], key) ?? lookup(catalogs[DEFAULT_LANGUAGE], key) ?? key;
+    // params.count가 숫자면 그 언어의 복수형 키(key_one, key_other …)를 먼저 찾고, 없으면 key 그대로(한국어·베트남어).
+    let template;
+    if (typeof params.count === 'number') {
+        const suffix = new Intl.PluralRules(lang ?? DEFAULT_LANGUAGE).select(params.count);
+        template =
+            lookup(catalogs[lang ?? ''], `${key}_${suffix}`) ??
+            lookup(catalogs[lang ?? ''], key) ??
+            lookup(catalogs[DEFAULT_LANGUAGE], key);
+    } else template = lookup(catalogs[lang ?? ''], key) ?? lookup(catalogs[DEFAULT_LANGUAGE], key);
+    template = template ?? key;
     return template.replace(/\{\{(\w+)\}\}/g, (_, name) => String(params[name] ?? ''));
 }
 

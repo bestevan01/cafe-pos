@@ -7,7 +7,7 @@
     "staffSection": "☕ Notifications for staff on shift",
     "staffSectionHint": "Turning these on or off here applies to all staff at this store",
     "inventoryLow": {
-      "title": "Stock reorder alert",
+      "title": "Stock reorder notification",
       "hint": "When staff submit a count and any item is at or below its \"reorder at ○ packs\" threshold, you're notified right away. If you set times below, it checks once more at those times. Nothing is sent when no item is low, and the same content isn't sent twice."
     },
     "hygiene": {
@@ -23,7 +23,7 @@
   },
   "my": {
     "title": "Notifications I receive",
-    "loadFailed": "Could not load alert information.",
+    "loadFailed": "Could not load notification information.",
     "noTimes": "No times set yet",
     "disabledByAdmin": "Turned off by an admin",
     "on": "On",
@@ -37,7 +37,7 @@
       "firefox": "Firefox",
       "chrome": "Chrome",
       "safari": "Safari",
-      "other": "your browser"
+      "other": "Your browser"
     },
     "denied": {
       "ios": [
@@ -130,7 +130,7 @@
     "androidTips": "If notifications arrive late on Galaxy/Android",
     "androidSteps": [
       "Settings → Battery → turn off Power saving mode",
-      "Settings → Battery → Background usage limits → remove your browser from \"Never sleeping apps\"/sleeping lists",
+      "Settings → Battery → Background usage limits → remove your browser from \"Deep sleeping apps\"",
       "Don't swipe the browser away from the recent apps list (closing it stops notifications)"
     ],
     "notRegistered": "Notification permission is allowed, but this device isn't registered yet. Tap \"Turn on notifications\"."
@@ -138,7 +138,7 @@
   "alertTypes": {
     "inventory_low": {
       "label": "Stock reorder needed",
-      "description": "You're notified when any item is past its reorder threshold. Tapping it opens the stock status screen."
+      "description": "You're notified when any item is at or below its reorder threshold. Tapping it opens the stock status screen."
     },
     "inventory_count_reminder": {
       "label": "Stock count reminder",

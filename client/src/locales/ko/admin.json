@@ -205,9 +205,9 @@
       "event": "이벤트",
       "cash": "현금"
     },
-    "periodYM": "{{year}}년 {{month}}월",
-    "periodDay": " {{day}}일",
-    "periodHour": " {{hour}}시",
+    "periodYM": "{{year}}년 {{monthName}}",
+    "periodYMD": "{{year}}년 {{monthName}} {{day}}일",
+    "periodYMDH": "{{year}}년 {{monthName}} {{day}}일 {{hour}}시",
     "periodMethod": {
       "bank": "계좌",
       "event": "이벤트",

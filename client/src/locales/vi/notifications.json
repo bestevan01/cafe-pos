@@ -105,16 +105,11 @@
       },
       "insecure": {
         "title": "Cần truy cập bằng địa chỉ https",
-        "steps": [
-          "Kiểm tra xem thanh địa chỉ có bắt đầu bằng http không",
-          "Vui lòng hỏi quản trị viên địa chỉ đúng"
-        ]
+        "steps": ["Kiểm tra xem thanh địa chỉ có bắt đầu bằng http không", "Vui lòng hỏi quản trị viên địa chỉ đúng"]
       },
       "unsupported": {
         "title": "Trình duyệt này không hỗ trợ thông báo nền",
-        "steps": [
-          "Vui lòng mở bằng Chrome, Samsung Internet hoặc Edge"
-        ]
+        "steps": ["Vui lòng mở bằng Chrome, Samsung Internet hoặc Edge"]
       },
       "denied": {
         "title": "{{browser}} đang chặn thông báo"
