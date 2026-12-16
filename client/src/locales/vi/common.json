@@ -5,6 +5,100 @@
     "saveFailed": "Không thể lưu ngôn ngữ. Chỉ thay đổi trên thiết bị này."
   },
   "format": {
-    "won": "{{value}} ₩"
+    "won": "{{value}} ₩",
+    "wonCompact": "₩{{value}}"
+  },
+  "actions": {
+    "close": "Đóng",
+    "cancel": "Hủy",
+    "save": "Lưu",
+    "delete": "Xóa",
+    "confirm": "Xác nhận",
+    "back": "Quay lại",
+    "logout": "Đăng xuất",
+    "backShort": "Quay lại"
+  },
+  "status": {
+    "loading": "Đang tải...",
+    "noData": "Không có dữ liệu"
+  },
+  "theme": {
+    "settings": "Cài đặt giao diện",
+    "light": "Chế độ sáng",
+    "dark": "Chế độ tối",
+    "system": "Theo hệ thống"
+  },
+  "menu": {
+    "userAria": "Menu của {{name}}",
+    "userLabel": "{{name}} ▼",
+    "theme": "🎨 Đổi giao diện",
+    "themeLight": "☀️ Chế độ sáng",
+    "themeDark": "🌙 Chế độ tối",
+    "themeSystem": "💻 Theo hệ thống",
+    "adminDashboard": "🛡️ Bảng điều khiển quản trị",
+    "staffScreen": "🛒 Màn hình thu ngân/bếp",
+    "profile": "⚙️ Thông tin của tôi",
+    "alerts": "🔔 Cài đặt thông báo",
+    "forceRelease": "🚨 Buộc mở khóa thu ngân",
+    "logout": "🚪 Đăng xuất",
+    "forceReleaseConfirm": "Nếu đang có nhân viên sử dụng quầy thu ngân bình thường thì có thể xảy ra xung đột.\nChỉ dùng khi vị trí thu ngân bị treo và không ai đăng nhập được.",
+    "forceReleaseTitle": "🚨 Buộc mở khóa thu ngân",
+    "forceReleaseButton": "Buộc mở khóa",
+    "forceReleaseDone": "Đã mở khóa thu ngân. Nhân viên có thể đăng nhập làm thu ngân.",
+    "forceReleaseFailed": "Mở khóa thất bại: {{message}}",
+    "unknownError": "Lỗi không xác định"
+  },
+  "app": {
+    "loggedOut": "Bạn đã đăng xuất.",
+    "autoLoggedOut": "Vì lý do bảo mật, bạn đã bị tự động đăng xuất do không hoạt động trong 1 giờ.",
+    "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "socketUnstable": "Kết nối thời gian thực không ổn định. Vui lòng tải lại trang.",
+    "cashierTakenWhileAway": "Trong lúc mất kết nối, thiết bị khác đã giữ quầy thu ngân.",
+    "changeRole": "⬅ Đổi vai trò",
+    "settlement": "💰 Kiểm tiền mặt",
+    "hygiene": "🧼 Kiểm tra vệ sinh",
+    "inventory": "📦 Kiểm kê kho"
+  },
+  "dialog": {
+    "title": "Xác nhận",
+    "waiting": "Đang chờ phản hồi từ máy chủ...",
+    "waitTitle": "Vui lòng đợi một chút",
+    "waking": "Đang đánh thức máy chủ. Có thể mất tối đa khoảng 1 phút ☕"
+  },
+  "keypad": {
+    "defaultHint": "Nhập số ly"
+  },
+  "categories": {
+    "coffee": "Cà phê",
+    "tea": "Trà · Ade",
+    "dessert": "Tráng miệng",
+    "other": "Khác"
+  },
+  "weekdays": {
+    "1": "T2",
+    "2": "T3",
+    "3": "T4",
+    "4": "T5",
+    "5": "T6",
+    "6": "T7",
+    "7": "CN"
+  },
+  "weekdaysLong": {
+    "1": "Thứ Hai",
+    "2": "Thứ Ba",
+    "3": "Thứ Tư",
+    "4": "Thứ Năm",
+    "5": "Thứ Sáu",
+    "6": "Thứ Bảy",
+    "7": "Chủ Nhật"
+  },
+  "units": {
+    "count": "{{n}}",
+    "cups": "{{n}} ly",
+    "menus": "{{n}} món",
+    "hour": "{{hour}}:00",
+    "year": "{{n}}",
+    "month": "Tháng {{n}}",
+    "day": "Ngày {{n}}"
   }
 }

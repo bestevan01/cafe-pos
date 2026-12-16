@@ -1,1 +1,23 @@
-{}
+{
+  "alert": {
+    "inventoryLow": {
+      "title": "{{count}} mặt hàng cần đặt",
+      "body": "{{head}}{{more}}\n(Theo kiểm kê {{slot}} ngày {{date}})",
+      "more": " và {{n}} mặt hàng khác"
+    },
+    "inventoryCount": {
+      "title": "Đã đến giờ kiểm kê kho {{slot}}",
+      "body": "Nhấn để ghi nhận ngay."
+    },
+    "hygieneCheck": {
+      "title": "Đã đến giờ kiểm tra vệ sinh {{slot}}",
+      "body": "Nhấn để ghi nhận kiểm tra ngay."
+    }
+  },
+  "time": {
+    "am": "sáng",
+    "pm": "chiều",
+    "slot": "{{hour}} giờ {{half}}",
+    "slotMinute": "{{hour}}:{{minute2}} {{half}}"
+  }
+}

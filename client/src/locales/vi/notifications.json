@@ -1,0 +1,157 @@
+{
+  "settings": {
+    "title": "🔔 Cài đặt thông báo",
+    "thisDevice": "Nhận thông báo trên thiết bị này",
+    "adminSection": "👤 Thông báo dành cho quản trị viên",
+    "adminSectionHint": "Gửi đến các quản trị viên đã bật thông báo trên thiết bị này",
+    "staffSection": "☕ Thông báo gửi cho nhân viên",
+    "staffSectionHint": "Bật/tắt tại đây sẽ áp dụng cho toàn bộ nhân viên của cửa hàng này",
+    "inventoryLow": {
+      "title": "Thông báo cần đặt hàng tồn kho",
+      "hint": "Ngay khi nhân viên gửi kết quả kiểm kê, nếu có mặt hàng vượt ngưỡng \"đặt hàng khi còn ≤ ○ gói\" thì sẽ thông báo ngay. Nếu đặt các giờ bên dưới, hệ thống sẽ kiểm tra thêm một lần vào giờ đó và thông báo. Không có mặt hàng thiếu thì không báo, và cùng một nội dung sẽ không báo lại."
+    },
+    "hygiene": {
+      "title": "Thông báo giờ kiểm tra vệ sinh",
+      "hint": "Đến giờ kiểm tra vệ sinh, hệ thống nhắc nhân viên đã đến lúc kiểm tra. Nhấn vào sẽ mở ngay màn hình kiểm tra vệ sinh. Nếu lượt kiểm tra đó đã được gửi thì không nhắc.",
+      "timesFrom": "Giờ được lấy theo Kiểm tra vệ sinh → Cài đặt kiểm tra → Các lượt kiểm tra. Muốn đổi giờ, hãy đổi lượt tại đó."
+    },
+    "inventoryCount": {
+      "title": "Thông báo giờ kiểm kê kho",
+      "hint": "Đến giờ kiểm kê kho, hệ thống nhắc nhân viên đã đến lúc kiểm kê. Nhấn vào sẽ mở ngay màn hình kiểm kê kho. Nếu lượt kiểm kê đó đã được gửi thì không nhắc.",
+      "timesFrom": "Giờ được lấy theo Tình trạng kho → Quản lý mặt hàng → Các lượt kiểm kê. Muốn đổi giờ, hãy đổi lượt tại đó."
+    }
+  },
+  "my": {
+    "title": "Thông báo tôi nhận được",
+    "loadFailed": "Không tải được thông tin thông báo.",
+    "noTimes": "Chưa đặt giờ",
+    "disabledByAdmin": "Quản trị viên đã tắt",
+    "on": "Bật",
+    "off": "Tắt",
+    "note": "Việc bật/tắt do quản trị viên quyết định theo từng cửa hàng. Nếu bạn bật thông báo ở trên, bạn sẽ nhận thông báo trên thiết bị thay vì thông báo nhỏ ở góc màn hình."
+  },
+  "push": {
+    "browsers": {
+      "edge": "Edge",
+      "samsung": "Samsung Internet",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "other": "trình duyệt"
+    },
+    "denied": {
+      "ios": [
+        "Mở ứng dụng Cài đặt trên iPhone/iPad",
+        "Cuộn danh sách để tìm ứng dụng đã thêm vào màn hình chính (Cafe POS)",
+        "Bật \"Thông báo\" → \"Cho phép thông báo\"",
+        "Quay lại ứng dụng và thử lại"
+      ],
+      "safari": [
+        "Ở thanh menu trên cùng, mở Safari → Cài đặt (⌘ + ,)",
+        "Chọn thẻ \"Trang web\", rồi chọn \"Thông báo\" ở danh sách bên trái",
+        "Tìm trang này ở danh sách bên phải và đổi thành \"Cho phép\"",
+        "Tải lại trang rồi bật lại"
+      ],
+      "firefox": [
+        "Nhấn vào biểu tượng ổ khóa bên trái thanh địa chỉ",
+        "Ở mục \"Thông báo\" đang là \"Bị chặn\", nhấn ✕ để xóa thiết lập",
+        "Tải lại trang rồi bật lại"
+      ],
+      "samsung": [
+        "Nhấn vào biểu tượng ổ khóa bên trái thanh địa chỉ",
+        "Đổi \"Quyền\" → \"Thông báo\" thành cho phép",
+        "Tải lại trang rồi bật lại"
+      ],
+      "edge": [
+        "Nhấn vào biểu tượng ổ khóa bên trái thanh địa chỉ",
+        "Trong \"Quyền cho trang web này\", đổi \"Thông báo\" thành cho phép",
+        "Tải lại trang rồi bật lại"
+      ],
+      "chromeAndroid": [
+        "Nhấn vào biểu tượng ổ khóa bên trái thanh địa chỉ",
+        "Đổi \"Quyền\" → \"Thông báo\" thành cho phép",
+        "Tải lại trang rồi bật lại"
+      ],
+      "chromeDesktop": [
+        "Nhấn vào biểu tượng bên trái thanh địa chỉ (hình ổ khóa hoặc ⚙︎)",
+        "Mở \"Cài đặt trang web\" và tìm \"Thông báo\"",
+        "Đổi thành \"Cho phép\" rồi tải lại trang"
+      ]
+    },
+    "advice": {
+      "insecure": "Bạn cần truy cập bằng địa chỉ https để dùng thông báo. Vui lòng kiểm tra thanh địa chỉ.",
+      "iosWrongBrowser": "Trên iPhone/iPad, bạn phải mở bằng Safari mới dùng được thông báo. Các trình duyệt khác, kể cả Chrome, không dùng được do hạn chế của Apple.",
+      "iosHomeScreen": "Nhấn nút Chia sẻ ở dưới Safari → Thêm vào MH chính, rồi mở bằng biểu tượng vừa tạo và thử lại.",
+      "unsupported": "Trình duyệt này không hỗ trợ thông báo nền. Vui lòng mở bằng Chrome hoặc Samsung Internet.",
+      "denied": "{{browser}} đang chặn thông báo. Hãy bỏ chặn theo các bước bên dưới."
+    },
+    "guides": {
+      "ios-home-screen": {
+        "title": "iPhone/iPad cần thêm ứng dụng vào màn hình chính",
+        "steps": [
+          "Nhấn nút Chia sẻ (□↑) ở phía dưới Safari",
+          "Chọn \"Thêm vào MH chính\" trong danh sách",
+          "Mở ứng dụng bằng biểu tượng mới trên màn hình chính",
+          "Ở màn hình này, nhấn \"Bật thông báo\""
+        ]
+      },
+      "ios-wrong-browser": {
+        "title": "Trên iPhone/iPad, hãy mở bằng Safari",
+        "steps": [
+          "Mở cùng địa chỉ này bằng Safari",
+          "Nhấn nút Chia sẻ → \"Thêm vào MH chính\"",
+          "Mở bằng biểu tượng vừa tạo rồi bật thông báo"
+        ]
+      },
+      "insecure": {
+        "title": "Cần truy cập bằng địa chỉ https",
+        "steps": [
+          "Kiểm tra xem thanh địa chỉ có bắt đầu bằng http không",
+          "Vui lòng hỏi quản trị viên địa chỉ đúng"
+        ]
+      },
+      "unsupported": {
+        "title": "Trình duyệt này không hỗ trợ thông báo nền",
+        "steps": [
+          "Vui lòng mở bằng Chrome, Samsung Internet hoặc Edge"
+        ]
+      },
+      "denied": {
+        "title": "{{browser}} đang chặn thông báo"
+      }
+    },
+    "enabled": "Từ giờ bạn sẽ nhận thông báo kể cả khi đã đóng tab.",
+    "allowPrompt": "Hãy nhấn Cho phép trong cửa sổ thông báo.",
+    "enableFailed": "Không bật được thông báo.",
+    "disabled": "Đã tắt thông báo trên thiết bị này.",
+    "stateOn": "🔔 Bạn nhận thông báo kể cả khi đã đóng tab",
+    "stateOff": "🔕 Thông báo đang tắt trên thiết bị này",
+    "subOn": "Bạn vẫn nhận được thông báo dù đã đóng trình duyệt. Mỗi thiết bị phải bật riêng, nên nếu dùng nhiều thiết bị hãy bật trên từng thiết bị.",
+    "subCanEnable": "Khi nhấn nút bên dưới, trình duyệt sẽ hỏi bạn có cho phép thông báo không.",
+    "subCannot": "Không thể bật ngay trên thiết bị này. Vui lòng làm theo hướng dẫn bên dưới.",
+    "busy": "Đang xử lý…",
+    "turnOff": "Tắt thông báo",
+    "turnOn": "Bật thông báo",
+    "androidTips": "Nếu thông báo trên Galaxy/Android đến chậm",
+    "androidSteps": [
+      "Tắt Cài đặt → Pin → Chế độ tiết kiệm pin",
+      "Trong Cài đặt → Pin → Giới hạn sử dụng nền → \"Ứng dụng không dùng\", hãy loại trình duyệt ra",
+      "Đừng vuốt đóng trình duyệt khỏi danh sách ứng dụng gần đây (đóng sẽ làm mất thông báo)"
+    ],
+    "notRegistered": "Quyền thông báo đã được cho phép nhưng thiết bị này chưa được đăng ký. Hãy nhấn \"Bật thông báo\"."
+  },
+  "alertTypes": {
+    "inventory_low": {
+      "label": "Cần đặt hàng tồn kho",
+      "description": "Thông báo khi có mặt hàng vượt ngưỡng đặt hàng. Nhấn vào sẽ mở màn hình tình trạng kho."
+    },
+    "inventory_count_reminder": {
+      "label": "Nhắc giờ kiểm kê kho",
+      "description": "Thông báo khi đến giờ kiểm kê. Nhấn vào sẽ mở ngay màn hình kiểm kê kho."
+    },
+    "hygiene_check_reminder": {
+      "label": "Nhắc giờ kiểm tra vệ sinh",
+      "description": "Thông báo khi đến giờ kiểm tra. Nhấn vào sẽ mở ngay màn hình kiểm tra vệ sinh."
+    }
+  }
+}
