@@ -1,5 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatWon } from '../../i18n/format';
+import { apiErrorMessage } from '../../i18n/apiError';
 import { socket, onResync } from '../../utils/socket';
 import { debounce } from '../../utils/debounce';
 import { useNotification } from '../../hooks/useNotification';
@@ -12,6 +16,8 @@ const MONEY_TYPES = [50000, 10000, 5000, 1000, 500, 100, 50, 10];
  * @param {() => void} props.onClose
  */
 function CashSettlement({ onClose }) {
+    const { t } = useTranslation('settlement');
+    const { t: tc } = useTranslation('common');
     const { notify, confirm } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -57,7 +63,7 @@ function CashSettlement({ onClose }) {
             setCalcData(res.data);
             setStep('close');
         } catch {
-            notify('오픈 기록이 없습니다.', { icon: '⚠️' });
+            notify(i18n.t('settlement:pos.noOpenRecord'), { icon: '⚠️' });
             setStep('open');
         }
     }, [notify]);
@@ -78,7 +84,7 @@ function CashSettlement({ onClose }) {
             })
             .catch((err) => {
                 console.error(err);
-                notify('데이터 로딩 중 오류가 발생했습니다.', { icon: '⚠️' });
+                notify(i18n.t('settlement:pos.loadError'), { icon: '⚠️' });
             });
     }, [fetchCalcData, notify]);
 
@@ -96,24 +102,25 @@ function CashSettlement({ onClose }) {
     };
 
     const handleOpen = async () => {
-        if (
-            totalAmount === 0 &&
-            !(await confirm('시재금이 0원입니다. 이대로 오픈하시겠습니까?', { confirmText: '오픈' }))
-        )
-            return;
+        if (totalAmount === 0 && !(await confirm(t('pos.zeroConfirm'), { confirmText: t('pos.openButton') }))) return;
 
         if (prevClosing !== null && totalAmount !== prevClosing) {
             const diff = totalAmount - prevClosing;
-            const msg = `전날 마감 시재와 다릅니다!\n\n📆 전날 마감: ${prevClosing.toLocaleString()}원\n💵 현재 입력: ${totalAmount.toLocaleString()}원\n❌ 차액: ${diff.toLocaleString()}원\n\n돈이 맞지 않습니다. 그래도 강제로 오픈하시겠습니까?`;
-            if (!(await confirm(msg, { title: '⚠️ 시재 불일치', confirmText: '강제 오픈', danger: true }))) return;
+            const msg = t('pos.mismatchMessage', {
+                prev: formatWon(prevClosing),
+                current: formatWon(totalAmount),
+                diff: formatWon(diff),
+            });
+            if (!(await confirm(msg, { title: t('pos.mismatchTitle'), confirmText: t('pos.forceOpen'), danger: true })))
+                return;
         }
 
         try {
             await axios.post('/api/settlements/open', { amount: totalAmount }, getAuthHeader());
-            notify(`오픈 완료! 시작 시재금: ${totalAmount.toLocaleString()}원`, { icon: '✅' });
+            notify(t('pos.opened', { amount: formatWon(totalAmount) }), { icon: '✅' });
             onClose();
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '오픈 처리 실패', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('pos.openFailed')), { icon: '⚠️' });
         }
     };
 
@@ -152,10 +159,14 @@ function CashSettlement({ onClose }) {
         if (diff !== 0) {
             if (
                 !(await confirm(
-                    `전산: ${expected.toLocaleString()}원\n실제: ${totalAmount.toLocaleString()}원\n차액: ${diff.toLocaleString()}원\n\n마감하시겠습니까?`,
+                    t('pos.closeMismatchMessage', {
+                        expected: formatWon(expected),
+                        actual: formatWon(totalAmount),
+                        diff: formatWon(diff),
+                    }),
                     {
-                        title: '⚠️ 금액 불일치',
-                        confirmText: '마감',
+                        title: t('pos.closeMismatchTitle'),
+                        confirmText: t('pos.closeButton'),
                     },
                 ))
             )
@@ -170,10 +181,10 @@ function CashSettlement({ onClose }) {
                 { closingAmount: totalAmount },
                 getAuthHeader(),
             );
-            notify('마감 처리되었습니다. 수고하셨습니다!', { icon: '🔒' });
+            notify(t('pos.closed'), { icon: '🔒' });
             onClose();
         } catch (/** @type {any} */ err) {
-            notify(err.response?.data?.message || '마감 처리 실패', { icon: '⚠️' });
+            notify(apiErrorMessage(err, t('pos.closeFailed')), { icon: '⚠️' });
         }
     };
 
@@ -184,7 +195,7 @@ function CashSettlement({ onClose }) {
         <div className="cs-grid">
             {MONEY_TYPES.map((type) => (
                 <div key={type} className="cs-input-row">
-                    <span className="cs-label">{type.toLocaleString()}원</span>
+                    <span className="cs-label">{formatWon(type)}</span>
                     <span style={{ margin: '0 5px', color: 'var(--text-secondary)' }}>x</span>
                     <input
                         type="number"
@@ -199,7 +210,8 @@ function CashSettlement({ onClose }) {
                 </div>
             ))}
             <div className="cs-total-row">
-                총 합계: <span className="cs-total-val">{totalAmount.toLocaleString()}원</span>
+                {t('pos.total')}
+                <span className="cs-total-val">{formatWon(totalAmount)}</span>
             </div>
         </div>
     );
@@ -245,12 +257,12 @@ function CashSettlement({ onClose }) {
             </style>
 
             <div className="cs-modal">
-                <h2 className="cs-title">💰 시재 점검 (계산기)</h2>
+                <h2 className="cs-title">{t('pos.title')}</h2>
 
                 {/* --- [상황 1: 오픈] --- */}
                 {step === 'open' && (
                     <>
-                        <p className="cs-desc">오픈 준비금을 권종별로 입력해주세요.</p>
+                        <p className="cs-desc">{t('pos.openDesc')}</p>
                         {prevClosing !== null && (
                             <div
                                 style={{
@@ -262,15 +274,15 @@ function CashSettlement({ onClose }) {
                                     borderRadius: 'var(--radius-sm)',
                                 }}
                             >
-                                ※ 전날 마감 금액: {prevClosing.toLocaleString()}원
+                                {t('pos.prevClosing', { amount: formatWon(prevClosing) })}
                             </div>
                         )}
                         {renderMoneyInputs()}
                         <button onClick={handleOpen} className="btn-base btn-open">
-                            영업 시작 (오픈)
+                            {t('pos.startOpen')}
                         </button>
                         <button onClick={onClose} className="btn-cancel">
-                            취소 / 닫기
+                            {t('pos.cancelClose')}
                         </button>
                     </>
                 )}
@@ -280,22 +292,22 @@ function CashSettlement({ onClose }) {
                     <>
                         <div className="cs-info-box">
                             <div className="cs-row">
-                                <span>➕ 오픈 시재:</span>
-                                <span>{calcData.opening.toLocaleString()}원</span>
+                                <span>{t('pos.openingCash')}</span>
+                                <span>{formatWon(calcData.opening)}</span>
                             </div>
                             <div className="cs-row">
-                                <span>➕ 현금 매출:</span>
-                                <span>{calcData.sales.toLocaleString()}원</span>
+                                <span>{t('pos.cashSales')}</span>
+                                <span>{formatWon(calcData.sales)}</span>
                             </div>
                             <hr
                                 style={{ margin: '8px 0', border: 'none', borderTop: '1px solid var(--border-color)' }}
                             />
                             <div className="cs-row" style={{ fontWeight: 'bold', color: 'var(--accent)' }}>
-                                <span>= 전산상 합계:</span>
-                                <span>{calcData.expected.toLocaleString()}원</span>
+                                <span>{t('pos.expectedTotal')}</span>
+                                <span>{formatWon(calcData.expected)}</span>
                             </div>
                         </div>
-                        <p className="cs-desc">금고의 현금을 세어서 입력해주세요.</p>
+                        <p className="cs-desc">{t('pos.countDesc')}</p>
                         {renderMoneyInputs()}
 
                         <div
@@ -308,14 +320,14 @@ function CashSettlement({ onClose }) {
                                 color: totalAmount - calcData.expected === 0 ? 'var(--success)' : 'var(--danger)',
                             }}
                         >
-                            차액: {(totalAmount - calcData.expected).toLocaleString()}원
-                            {totalAmount - calcData.expected === 0 ? ' (정상 ✅)' : ' (불일치 ⚠️)'}
+                            {t('pos.diff', { amount: formatWon(totalAmount - calcData.expected) })}
+                            {totalAmount - calcData.expected === 0 ? t('pos.diffOk') : t('pos.diffBad')}
                         </div>
                         <button onClick={handleClose} className="btn-base btn-finish">
-                            마감 확정 (퇴근)
+                            {t('pos.confirmClose')}
                         </button>
                         <button onClick={onClose} className="btn-cancel">
-                            취소 / 닫기
+                            {t('pos.cancelClose')}
                         </button>
                     </>
                 )}
@@ -325,10 +337,10 @@ function CashSettlement({ onClose }) {
                     <>
                         <div style={{ fontSize: '3.5rem', margin: '10px 0' }}>🔒</div>
                         <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--text-primary)' }}>
-                            오늘의 정산이 완료되었습니다.
+                            {t('pos.done')}
                         </p>
                         <button onClick={onClose} className="btn-base btn-open">
-                            확인
+                            {tc('actions.confirm')}
                         </button>
                     </>
                 )}

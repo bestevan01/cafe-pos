@@ -1,0 +1,33 @@
+{
+  "pos": {
+    "noOpenRecord": "오픈 기록이 없습니다.",
+    "loadError": "데이터 로딩 중 오류가 발생했습니다.",
+    "zeroConfirm": "시재금이 0원입니다. 이대로 오픈하시겠습니까?",
+    "openButton": "오픈",
+    "mismatchMessage": "전날 마감 시재와 다릅니다!\n\n📆 전날 마감: {{prev}}\n💵 현재 입력: {{current}}\n❌ 차액: {{diff}}\n\n돈이 맞지 않습니다. 그래도 강제로 오픈하시겠습니까?",
+    "mismatchTitle": "⚠️ 시재 불일치",
+    "forceOpen": "강제 오픈",
+    "opened": "오픈 완료! 시작 시재금: {{amount}}",
+    "openFailed": "오픈 처리 실패",
+    "closeMismatchMessage": "전산: {{expected}}\n실제: {{actual}}\n차액: {{diff}}\n\n마감하시겠습니까?",
+    "closeMismatchTitle": "⚠️ 금액 불일치",
+    "closeButton": "마감",
+    "closed": "마감 처리되었습니다. 수고하셨습니다!",
+    "closeFailed": "마감 처리 실패",
+    "total": "총 합계: ",
+    "title": "💰 시재 점검 (계산기)",
+    "openDesc": "오픈 준비금을 권종별로 입력해주세요.",
+    "prevClosing": "※ 전날 마감 금액: {{amount}}",
+    "startOpen": "영업 시작 (오픈)",
+    "cancelClose": "취소 / 닫기",
+    "openingCash": "➕ 오픈 시재:",
+    "cashSales": "➕ 현금 매출:",
+    "expectedTotal": "= 전산상 합계:",
+    "countDesc": "금고의 현금을 세어서 입력해주세요.",
+    "diff": "차액: {{amount}}",
+    "diffOk": " (정상 ✅)",
+    "diffBad": " (불일치 ⚠️)",
+    "confirmClose": "마감 확정 (퇴근)",
+    "done": "오늘의 정산이 완료되었습니다."
+  }
+}
