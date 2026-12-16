@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import SalesDashboard from './SalesDashboard';
 import SettlementDashboard from './SettlementDashboard';
 import MenuDashboard from './MenuDashboard';
@@ -27,6 +28,7 @@ function AdminDashboard(props) {
 }
 
 function AdminScreens() {
+    const { t } = useTranslation('admin');
     // 알림 설정 등에 다녀와도 보던 화면이 그대로 열리도록 컴포넌트 밖에 기억한다(hooks/useAdminView.js).
     const [view, setView] = useAdminView('dashboard', 'home');
 
@@ -126,48 +128,48 @@ function AdminScreens() {
 
             <div className="home-content">
                 <StoreBadge />
-                <h1 className="admin-title">🛡️ 관리자 대시보드</h1>
+                <h1 className="admin-title">{t('home.title')}</h1>
 
                 <div className="admin-grid">
                     <button onClick={() => setView('sales')} className="admin-card">
                         <div className="card-icon">💸</div>
-                        <div className="card-title">매출 통계</div>
-                        <div className="card-desc">오늘/월간 매출 확인</div>
+                        <div className="card-title">{t('home.sales.title')}</div>
+                        <div className="card-desc">{t('home.sales.desc')}</div>
                     </button>
                     <button onClick={() => setView('settlement')} className="admin-card">
                         <div className="card-icon">💰</div>
-                        <div className="card-title">시재/정산</div>
-                        <div className="card-desc">오픈/마감 내역</div>
+                        <div className="card-title">{t('home.settlement.title')}</div>
+                        <div className="card-desc">{t('home.settlement.desc')}</div>
                     </button>
                     <button onClick={() => setView('menu')} className="admin-card">
                         <div className="card-icon">📋</div>
-                        <div className="card-title">메뉴 관리</div>
-                        <div className="card-desc">메뉴 추가/품절 변경</div>
+                        <div className="card-title">{t('home.menu.title')}</div>
+                        <div className="card-desc">{t('home.menu.desc')}</div>
                     </button>
                     <button onClick={() => setView('cost')} className="admin-card">
                         <div className="card-icon">🧮</div>
-                        <div className="card-title">원가/순익 분석</div>
-                        <div className="card-desc">원재료·레시피로 잔당 마진 계산</div>
+                        <div className="card-title">{t('home.cost.title')}</div>
+                        <div className="card-desc">{t('home.cost.desc')}</div>
                     </button>
                     <button onClick={() => setView('event')} className="admin-card">
                         <div className="card-icon">🎉</div>
-                        <div className="card-title">이벤트 관리</div>
-                        <div className="card-desc">할인/무료 행사 설정</div>
+                        <div className="card-title">{t('home.events.title')}</div>
+                        <div className="card-desc">{t('home.events.desc')}</div>
                     </button>
                     <button onClick={() => setView('users')} className="admin-card">
                         <div className="card-icon">👥</div>
-                        <div className="card-title">직원 관리</div>
-                        <div className="card-desc">가입 승인 및 권한 설정</div>
+                        <div className="card-title">{t('home.users.title')}</div>
+                        <div className="card-desc">{t('home.users.desc')}</div>
                     </button>
                     <button onClick={() => setView('hygiene')} className="admin-card">
                         <div className="card-icon">🧼</div>
-                        <div className="card-title">위생 점검</div>
-                        <div className="card-desc">점검 기록 확인 및 점검 설정</div>
+                        <div className="card-title">{t('home.hygiene.title')}</div>
+                        <div className="card-desc">{t('home.hygiene.desc')}</div>
                     </button>
                     <button onClick={() => setView('inventory')} className="admin-card">
                         <div className="card-icon">📦</div>
-                        <div className="card-title">재고 현황</div>
-                        <div className="card-desc">주문 필요 품목 확인 및 품목 관리</div>
+                        <div className="card-title">{t('home.inventory.title')}</div>
+                        <div className="card-desc">{t('home.inventory.desc')}</div>
                     </button>
                 </div>
             </div>

@@ -1,0 +1,50 @@
+{
+  "home": {
+    "title": "🛡️ 관리자 대시보드",
+    "sales": {
+      "title": "매출 통계",
+      "desc": "오늘/월간 매출 확인"
+    },
+    "settlement": {
+      "title": "시재/정산",
+      "desc": "오픈/마감 내역"
+    },
+    "menu": {
+      "title": "메뉴 관리",
+      "desc": "메뉴 추가/품절 변경"
+    },
+    "cost": {
+      "title": "원가/순익 분석",
+      "desc": "원재료·레시피로 잔당 마진 계산"
+    },
+    "events": {
+      "title": "이벤트 관리",
+      "desc": "할인/무료 행사 설정"
+    },
+    "users": {
+      "title": "직원 관리",
+      "desc": "가입 승인 및 권한 설정"
+    },
+    "hygiene": {
+      "title": "위생 점검",
+      "desc": "점검 기록 확인 및 점검 설정"
+    },
+    "inventory": {
+      "title": "재고 현황",
+      "desc": "주문 필요 품목 확인 및 품목 관리"
+    }
+  },
+  "advanced": {
+    "title": "📊 고급 매출 분석",
+    "loadFailed": "통계 로딩 실패",
+    "totalSales": "총 매출",
+    "orderCount": "주문 건수",
+    "avgOrder": "객단가",
+    "avgOrderHint": "주문 1건당 평균",
+    "busiestDay": "최다 요일",
+    "byHour": "시간대별 매출",
+    "byWeekday": "요일별 매출",
+    "busiestSubtitle": "가장 많은 요일: {{day}} ({{count}})",
+    "topMenus": "메뉴별 인기 순위"
+  }
+}
