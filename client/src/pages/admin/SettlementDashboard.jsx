@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatWon, formatDate } from '../../i18n/format';
 import { socket, onResync } from '../../utils/socket';
 import { debounce } from '../../utils/debounce';
 import AdminUserMenu from '../../components/AdminUserMenu';
@@ -12,6 +15,7 @@ import { useNotification } from '../../hooks/useNotification';
  * @param {() => void} props.onBack
  */
 function SettlementDashboard({ onBack }) {
+    const { t } = useTranslation('settlement');
     const { notify } = useNotification();
     // ---------------------------------------------------------
     // [1] 상태 관리 (State)
@@ -33,7 +37,7 @@ function SettlementDashboard({ onBack }) {
             setSettlements(res.data);
             setLoading(false);
         } catch {
-            notify('시재 기록 로딩 실패', { icon: '⚠️' });
+            notify(i18n.t('settlement:dash.loadFailed'), { icon: '⚠️' });
             setLoading(false);
         }
     }, [notify]);
@@ -139,9 +143,9 @@ function SettlementDashboard({ onBack }) {
             <div className="settle-header">
                 <div className="header-left">
                     <Button variant="neutral" icon="⬅" onClick={onBack}>
-                        뒤로
+                        {t('dash.back')}
                     </Button>
-                    <h1 className="admin-page-title">💰 시재/정산 관리</h1>
+                    <h1 className="admin-page-title">{t('dash.title')}</h1>
                 </div>
                 <div className="theme-wrapper">
                     <AdminUserMenu />
@@ -154,13 +158,13 @@ function SettlementDashboard({ onBack }) {
                     <table className="settle-table-view">
                         <thead>
                             <tr>
-                                <th>날짜</th>
-                                <th>상태</th>
-                                <th>오픈 시재</th>
-                                <th>+ 현금 매출</th>
-                                <th>= 전산 합계</th>
-                                <th>실제 마감액</th>
-                                <th>차액 (오차)</th>
+                                <th>{t('dash.colDate')}</th>
+                                <th>{t('dash.colStatus')}</th>
+                                <th>{t('dash.colOpening')}</th>
+                                <th>{t('dash.colCash')}</th>
+                                <th>{t('dash.colExpected')}</th>
+                                <th>{t('dash.colClosing')}</th>
+                                <th>{t('dash.colDiff')}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -174,7 +178,7 @@ function SettlementDashboard({ onBack }) {
                                             color: 'var(--text-secondary)',
                                         }}
                                     >
-                                        불러오는 중...
+                                        {t('dash.loading')}
                                     </td>
                                 </tr>
                             ) : settlements.length === 0 ? (
@@ -187,7 +191,7 @@ function SettlementDashboard({ onBack }) {
                                             color: 'var(--text-secondary)',
                                         }}
                                     >
-                                        정산 기록이 없습니다.
+                                        {t('dash.empty')}
                                     </td>
                                 </tr>
                             ) : (
@@ -195,27 +199,23 @@ function SettlementDashboard({ onBack }) {
                                     const expected = item['opening_amount'] + item['sales_cash'];
                                     return (
                                         <tr key={item.id}>
-                                            <td>{new Date(item.date).toLocaleDateString()}</td>
+                                            <td>{formatDate(item.date)}</td>
                                             <td>
                                                 {item['is_closed'] ? (
-                                                    <span className="badge-closed">마감완료</span>
+                                                    <span className="badge-closed">{t('dash.closed')}</span>
                                                 ) : (
-                                                    <span className="badge-open">영업중</span>
+                                                    <span className="badge-open">{t('dash.open')}</span>
                                                 )}
                                             </td>
-                                            <td>{item['opening_amount'].toLocaleString()}원</td>
-                                            <td>{item['sales_cash'].toLocaleString()}원</td>
-                                            <td className="text-blue">{expected.toLocaleString()}원</td>
-                                            <td>
-                                                {item['is_closed']
-                                                    ? item['closing_amount'].toLocaleString() + '원'
-                                                    : '-'}
-                                            </td>
+                                            <td>{formatWon(item['opening_amount'])}</td>
+                                            <td>{formatWon(item['sales_cash'])}</td>
+                                            <td className="text-blue">{formatWon(expected)}</td>
+                                            <td>{item['is_closed'] ? formatWon(item['closing_amount']) : '-'}</td>
                                             <td>
                                                 {item['is_closed'] ? (
                                                     <span className={item.difference !== 0 ? 'diff-bad' : 'diff-good'}>
                                                         {item.difference > 0 ? '+' : ''}
-                                                        {item.difference.toLocaleString()}원
+                                                        {formatWon(item.difference)}
                                                     </span>
                                                 ) : (
                                                     '-'
@@ -232,11 +232,11 @@ function SettlementDashboard({ onBack }) {
                     <div className="settle-card-view">
                         {loading ? (
                             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '20px' }}>
-                                불러오는 중...
+                                {t('dash.loading')}
                             </p>
                         ) : settlements.length === 0 ? (
                             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '20px' }}>
-                                정산 기록이 없습니다.
+                                {t('dash.empty')}
                             </p>
                         ) : (
                             settlements.map((item) => {
@@ -244,35 +244,33 @@ function SettlementDashboard({ onBack }) {
                                 return (
                                     <div key={item.id} className="settle-card">
                                         <div className="card-header">
-                                            <div className="card-date">{new Date(item.date).toLocaleDateString()}</div>
+                                            <div className="card-date">{formatDate(item.date)}</div>
                                             {item['is_closed'] ? (
-                                                <span className="badge-closed">마감완료</span>
+                                                <span className="badge-closed">{t('dash.closed')}</span>
                                             ) : (
-                                                <span className="badge-open">영업중</span>
+                                                <span className="badge-open">{t('dash.open')}</span>
                                             )}
                                         </div>
 
                                         <div className="card-row">
-                                            <span>오픈 시재</span>
-                                            <span className="card-val">
-                                                {item['opening_amount'].toLocaleString()}원
-                                            </span>
+                                            <span>{t('dash.colOpening')}</span>
+                                            <span className="card-val">{formatWon(item['opening_amount'])}</span>
                                         </div>
                                         <div className="card-row">
-                                            <span>+ 현금 매출</span>
-                                            <span className="card-val">{item['sales_cash'].toLocaleString()}원</span>
+                                            <span>{t('dash.colCash')}</span>
+                                            <span className="card-val">{formatWon(item['sales_cash'])}</span>
                                         </div>
                                         <div className="card-total-row text-blue">
-                                            <span>= 전산 합계</span>
-                                            <span>{expected.toLocaleString()}원</span>
+                                            <span>{t('dash.colExpected')}</span>
+                                            <span>{formatWon(expected)}</span>
                                         </div>
 
                                         {item['is_closed'] && (
                                             <div className="card-closing-section">
                                                 <div>
-                                                    <div className="closing-label">실제 마감액</div>
+                                                    <div className="closing-label">{t('dash.colClosing')}</div>
                                                     <div className="closing-val">
-                                                        {item['closing_amount'].toLocaleString()}원
+                                                        {formatWon(item['closing_amount'])}
                                                     </div>
                                                 </div>
                                                 <div style={{ textAlign: 'right' }}>
@@ -283,11 +281,11 @@ function SettlementDashboard({ onBack }) {
                                                             marginBottom: '3px',
                                                         }}
                                                     >
-                                                        차액 (오차)
+                                                        {t('dash.colDiff')}
                                                     </div>
                                                     <span className={item.difference !== 0 ? 'diff-bad' : 'diff-good'}>
                                                         {item.difference > 0 ? '+' : ''}
-                                                        {item.difference.toLocaleString()}원
+                                                        {formatWon(item.difference)}
                                                     </span>
                                                 </div>
                                             </div>

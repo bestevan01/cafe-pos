@@ -29,5 +29,21 @@
     "diffBad": " (불일치 ⚠️)",
     "confirmClose": "마감 확정 (퇴근)",
     "done": "오늘의 정산이 완료되었습니다."
+  },
+  "dash": {
+    "loadFailed": "시재 기록 로딩 실패",
+    "back": "뒤로",
+    "title": "💰 시재/정산 관리",
+    "colDate": "날짜",
+    "colStatus": "상태",
+    "colOpening": "오픈 시재",
+    "colCash": "+ 현금 매출",
+    "colExpected": "= 전산 합계",
+    "colClosing": "실제 마감액",
+    "colDiff": "차액 (오차)",
+    "loading": "불러오는 중...",
+    "empty": "정산 기록이 없습니다.",
+    "closed": "마감완료",
+    "open": "영업중"
   }
 }
