@@ -57,7 +57,8 @@
     "hint": "Shown as-is at the top of staff's hygiene check screen. Applies to this store only. E.g. \"When 3 or more people are working during a check, someone other than the sheet writer and the drink maker should do the check.\" Leave empty to show nothing.",
     "placeholder": "Write your store's check instructions",
     "saving": "Saving…",
-    "translationsHint": "If a translation is empty, the Korean text is shown."
+    "translationsHint": "If a translation is empty, the Korean text is shown.",
+    "translationsToggle": "Guide in other languages"
   },
   "categories": {
     "개인위생": "Personal hygiene",
@@ -88,7 +89,7 @@
     "dragAria": "Drag to reorder",
     "categoryAria": "Category",
     "labelAria": "Check text",
-    "labelPlaceholder": "Check text (e.g. Confirm fridge is 5℃ or below)",
+    "labelPlaceholder": "Check text in Korean (e.g. 냉장고 온도 5℃ 이하 확인)",
     "add": "Add",
     "autoSave": "Edits are saved automatically when you leave the field.",
     "autoSaveStrong": "Already submitted records don't change",

@@ -44,7 +44,7 @@
     "emptyBody": "Vui lòng thêm giờ {{work}} của cửa hàng.",
     "alertHint": "Việc có gửi thông báo \"đến giờ {{work}}\" cho nhân viên vào giờ này hay không được bật/tắt trong cài đặt thông báo.",
     "timeAria": "Giờ {{work}}",
-    "namePlaceholder": "Tên (tùy chọn, VD: Mở ca · Chốt ca)",
+    "namePlaceholder": "Tên tiếng Hàn (tùy chọn, VD: 오픈 · 마감)",
     "nameAria": "Tên lượt",
     "add": "Thêm lượt",
     "everyDay": "Hằng ngày"

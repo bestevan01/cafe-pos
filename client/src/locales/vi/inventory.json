@@ -2,7 +2,7 @@
   "groups": {
     "pack": {
       "title": "Đếm theo gói/dây",
-      "hint": "Số lượng còn nguyên + tỷ lệ còn lại của gói đang dùng. VD) 2 gói đầy + gói đang dùng còn 30% → 2,3 · Dây/gói còn đầy thì vẫn tính là nguyên dù đã mở hộp · Nếu đơn vị là \"cái\" thì giữ nguyên số lượng",
+      "hint": "Số lượng còn nguyên + tỷ lệ còn lại của gói đang dùng. VD: 2 gói đầy + gói đang dùng còn 30% → 2,3 · Dây/gói còn đầy thì vẫn tính là nguyên dù đã mở hộp · Nếu đơn vị là \"cái\" thì giữ nguyên số lượng",
       "itemsHint": "Nhân viên ghi \"số lượng còn nguyên + tỷ lệ còn lại của gói đang dùng\" thành một con số (2 gói đầy + gói đang dùng còn 30% → 2,3). Nếu bạn ghi một đơn vị là bao nhiêu cái thì hệ thống cũng hiển thị theo số cái. Với thứ không cố định như ống hút thì để trống. Với thứ đếm từng cái như bánh quy, hãy để đơn vị là \"cái\", 1 cái = 1 cái."
     },
     "each": {
@@ -96,7 +96,7 @@
     "none": "Hết"
   },
   "items": {
-    "countSubtitle": "{{n}} mặt hàng",
+    "countSubtitle": "{{n}} mục",
     "scaleMax": "Tải trọng tối đa của cân",
     "scaleMaxHint": "Nếu nặng hơn mức này, nhân viên sẽ ghi là \"Quá tải\". Hãy đặt ngưỡng đặt hàng thấp hơn \"tải trọng tối đa của cân − trọng lượng hộp rỗng\".",
     "reorderAria": "Đổi thứ tự {{name}}",
@@ -129,7 +129,7 @@
     "retireConfirm": "Bạn có muốn loại \"{{name}}\" khỏi danh sách kiểm kê không?",
     "title": "📋 Quản lý mặt hàng kho",
     "addCard": "Thêm mặt hàng",
-    "namePlaceholder": "Tên mặt hàng (VD: Sữa tươi (1L))",
+    "namePlaceholder": "Tên tiếng Hàn (VD: 우유(1L))",
     "containerSelectAria": "Tên hộp",
     "perWeightPlaceholder": "g mỗi {{container}}",
     "perPackPlaceholder": "1 {{unit}} = bao nhiêu cái",

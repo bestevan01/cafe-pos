@@ -569,6 +569,11 @@ function App() {
                     .global-top-header { top: 10px; right: 10px; gap: 8px; left: 10px; }
                     .btn-global-action { padding: 6px 10px; }
                 }
+                /* 영어·베트남어는 버튼 문구가 길어 375px 폭에서 이름 버튼이 아랫줄로 밀린다 */
+                @media (max-width: 420px) {
+                    .global-top-header { gap: 6px; }
+                    .btn-global-action, .btn-user-dropdown { padding: 5px 8px; font-size: 0.78rem; }
+                }
                 `}
             </style>
 

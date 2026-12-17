@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { formatWon } from '../../i18n/format';
+import { formatNumber, formatWon } from '../../i18n/format';
 import { apiErrorMessage } from '../../i18n/apiError';
 import { socket, onResync } from '../../utils/socket';
 import { debounce } from '../../utils/debounce';
@@ -206,7 +206,7 @@ function CashSettlement({ onClose }) {
                         className="cs-mini-input"
                     />
                     <span style={{ margin: '0 5px', color: 'var(--text-secondary)' }}>=</span>
-                    <span className="cs-sub-total">{(type * (counts[type] || 0)).toLocaleString()}</span>
+                    <span className="cs-sub-total">{formatNumber(type * (counts[type] || 0))}</span>
                 </div>
             ))}
             <div className="cs-total-row">
@@ -237,7 +237,7 @@ function CashSettlement({ onClose }) {
                 /* 계산기 그리드 */
                 .cs-grid { background-color: var(--bg-color, #f1f3f5); padding: 12px 15px; border-radius: var(--radius-md); border: 1px solid var(--border-color, #ddd); }
                 .cs-input-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; }
-                .cs-label { width: 70px; text-align: right; font-weight: bold; color: var(--text-primary, #495057); }
+                .cs-label { min-width: 70px; white-space: nowrap; text-align: right; font-weight: bold; color: var(--text-primary, #495057); }
                 .cs-mini-input { width: 60px; padding: 4px; border-radius: var(--radius-sm); border: 1px solid var(--border-color, #ced4da); text-align: center; font-size: 1rem; background-color: var(--card-bg, #fff); color: var(--text-primary, #333); outline: none; transition: border-color 0.2s; }
                 .cs-mini-input:focus { border-color: var(--accent); }
                 .cs-sub-total { width: 75px; text-align: right; color: var(--text-secondary, #868e96); }

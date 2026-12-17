@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
+import { formatDate } from '../i18n/format';
 import { apiErrorMessage } from '../i18n/apiError';
 import StatCard from './stats/StatCard';
 import { useNotification } from '../hooks/useNotification';
@@ -174,7 +175,11 @@ function AlertSchedule({ alertKey, title, hint, timesFrom }) {
                     <span className="as-time">{s.run_at}</span>
                     <span className="as-state">
                         {s.is_enabled ? t('alert.on') : t('alert.off')}
-                        {s.last_fired_date ? t('alert.lastFired', { date: s.last_fired_date }) : ''}
+                        {s.last_fired_date
+                            ? t('alert.lastFired', {
+                                  date: formatDate(`${String(s.last_fired_date).slice(0, 10)}T00:00:00`),
+                              })
+                            : ''}
                     </span>
                     {/* managed 알림은 시각을 여기서 바꾸지 않는다(다음 동기화 때 되돌아간다). */}
                     {!managed && (

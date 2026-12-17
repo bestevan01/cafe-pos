@@ -45,7 +45,7 @@
     "emptyBody": "Add your store's {{work}} times.",
     "alertHint": "Whether staff get a \"time to {{work}}\" notification at these times is turned on or off in Notification settings.",
     "timeAria": "{{work}} time",
-    "namePlaceholder": "Name (optional, e.g. Opening · Closing)",
+    "namePlaceholder": "Korean name (optional, e.g. 오픈 · 마감)",
     "nameAria": "Round name",
     "add": "Add round",
     "everyDay": "Every day"

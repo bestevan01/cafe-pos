@@ -2,7 +2,7 @@
   "pos": {
     "noOpenRecord": "Chưa có bản ghi mở ca.",
     "loadError": "Đã xảy ra lỗi khi tải dữ liệu.",
-    "zeroConfirm": "Tiền két đang là 0 won. Bạn vẫn muốn mở ca như vậy chứ?",
+    "zeroConfirm": "Tiền két đang là 0 ₩. Bạn vẫn muốn mở ca như vậy chứ?",
     "openButton": "Mở ca",
     "mismatchMessage": "Không khớp với số tiền két chốt hôm trước!\n\n📆 Chốt hôm trước: {{prev}}\n💵 Đang nhập: {{current}}\n❌ Chênh lệch: {{diff}}\n\nSố tiền không khớp. Bạn vẫn muốn buộc mở ca chứ?",
     "mismatchTitle": "⚠️ Tiền két không khớp",

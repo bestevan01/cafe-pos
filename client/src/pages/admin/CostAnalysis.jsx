@@ -360,7 +360,10 @@ function CostAnalysis({ onBack }) {
                 .cost-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
                 .cost-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
                 .cost-table th, .cost-table td { padding: 10px 8px; border-bottom: 1px solid var(--border-color, #eee); text-align: right; white-space: nowrap; }
-                .cost-table th { color: var(--text-secondary, #888); font-weight: 700; font-size: .82rem; }
+                .cost-table th { color: var(--text-secondary, #888); font-weight: 700; font-size: .82rem; white-space: normal; vertical-align: bottom; }
+                /* 언어에 따라 메뉴 이름·배지가 길어진다. 이름 칸은 줄바꿈해 숫자 열이 화면 밖으로 밀리지 않게 한다. */
+                .cost-table td.l { white-space: normal; }
+                .cost-table td.l .badge { white-space: normal; text-align: center; }
                 .cost-table td.l, .cost-table th.l { text-align: left; }
                 /* input과 select를 한 클래스로 묶어 쓰는데, 둘은 브라우저 기본 스타일(폰트·내부 여백)이
                    서로 달라 같은 padding을 줘도 높이가 어긋난다. Safari에서 특히 두드러진다.
@@ -370,7 +373,7 @@ function CostAnalysis({ onBack }) {
                 .cost-input { width: 92px; min-width: 0; height: 32px; padding: 0 8px; font-family: inherit; font-size: .92rem; line-height: normal; border: 1px solid var(--border-color, #ddd); border-radius: 8px; background: var(--bg-color, #fff); color: var(--text-primary, #222); text-align: right; vertical-align: middle; box-sizing: border-box; }
                 .cost-input.name { width: 130px; text-align: left; }
                 .cost-input.unit { width: 64px; text-align: center; }
-                .cost-input.cat { width: 86px; text-align: center; }
+                .cost-input.cat { width: auto; min-width: 86px; text-align: center; }
                 /* 이름 칸 옆에 번역 버튼, 펼친 입력칸은 그 아래 두 줄(.ti-panel은 flex-basis 100%) */
                 .ing-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 260px; }
                 .ing-name .cost-input.name { flex: 1; width: auto; }

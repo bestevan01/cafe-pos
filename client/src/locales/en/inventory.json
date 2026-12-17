@@ -98,7 +98,7 @@
     "none": "None"
   },
   "items": {
-    "countSubtitle": "{{n}}",
+    "countSubtitle": "{{n}} total",
     "scaleMax": "Scale max weight",
     "scaleMaxHint": "Staff record \"Over\" when something is heavier than this. Set reorder thresholds lower than \"scale max weight − empty container weight\".",
     "reorderAria": "Reorder {{name}}",
@@ -114,7 +114,7 @@
     "whenFullAria": "Contents of {{name}} when full",
     "never": "Never",
     "thresholdAria": "Reorder notification threshold for {{name}}",
-    "belowOrder": "Reorder at {{unit}} or less",
+    "belowOrder": "{{unit}} or less → reorder",
     "retire": "Remove",
     "thresholdWarn": "⚠️ Set the reorder threshold below {{max}} g. If the scale overflows, we can't tell whether a reorder is needed.",
     "none": "None yet.",
@@ -131,7 +131,7 @@
     "retireConfirm": "Remove \"{{name}}\" from the count list?",
     "title": "📋 Manage stock items",
     "addCard": "Add item",
-    "namePlaceholder": "Item name (e.g. Milk (1L))",
+    "namePlaceholder": "Korean item name (e.g. 우유(1L))",
     "containerSelectAria": "Container name",
     "perWeightPlaceholder": "g per {{container}}",
     "perPackPlaceholder": "1 {{unit}} = how many",

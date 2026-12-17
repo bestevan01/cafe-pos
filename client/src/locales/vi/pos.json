@@ -1,7 +1,7 @@
 {
   "role": {
     "title": "Vui lòng chọn vai trò",
-    "cashier": "Thu ngân (đặt món)",
+    "cashier": "Thu ngân (nhận đơn)",
     "kitchen": "Bếp (pha chế)",
     "cashierTaken": "Đã có người khác đang dùng quầy thu ngân!",
     "inUseBy": "{{name}} đang sử dụng",
@@ -19,7 +19,7 @@
     "moved": "Danh mục của {{names}} đã thay đổi và đã được cập nhật vào đơn hàng.",
     "movedDroppedShots": " {{count}} shot đã thêm bị bỏ.",
     "repriced": "Giá của {{names}} đã thay đổi và đã được cập nhật vào đơn hàng.",
-    "loadFailed": "Không tải được dữ liệu màn hình đặt món. Vui lòng thử lại sau.",
+    "loadFailed": "Không tải được dữ liệu màn hình nhận đơn. Vui lòng thử lại sau.",
     "laterCupsShotsCleared": "{{count}} shot của các ly phía sau cũng đã bị xóa.",
     "selectMenu": "Vui lòng chọn ít nhất một món!",
     "duplicateConfirm": "Bạn vẫn muốn gửi đơn chứ?",

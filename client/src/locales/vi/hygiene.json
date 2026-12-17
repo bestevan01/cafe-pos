@@ -15,7 +15,7 @@
     "takenByOther": "Nhân viên khác đã gửi trước. Đang tải hồ sơ đó.",
     "submitFailed": "Gửi thất bại.",
     "title": "🧼 Kiểm tra vệ sinh",
-    "slotBadge": "Kiểm tra {{slot}}",
+    "slotBadge": "Lượt kiểm tra: {{slot}}",
     "otherDone": "{{slot}} đã xong ✓",
     "otherPending": "{{slot}} chưa xong",
     "loading": "Đang tải…",
@@ -53,10 +53,11 @@
     "saveFailed": "Không lưu được nội dung hướng dẫn.",
     "title": "Nội dung hướng dẫn kiểm tra",
     "updatedBy": "{{name}} chỉnh sửa",
-    "hint": "Hiển thị nguyên văn ở phía trên màn hình kiểm tra vệ sinh của nhân viên. Chỉ áp dụng cho cửa hàng này. VD) Nếu trong khung giờ kiểm tra có từ 3 người trở lên, người không phải người ghi phiếu và người pha chế sẽ thực hiện kiểm tra. Để trống thì không hiển thị.",
+    "hint": "Hiển thị nguyên văn ở phía trên màn hình kiểm tra vệ sinh của nhân viên. Chỉ áp dụng cho cửa hàng này. VD: Nếu trong khung giờ kiểm tra có từ 3 người trở lên, người không phải người ghi phiếu và người pha chế sẽ thực hiện kiểm tra. Để trống thì không hiển thị.",
     "placeholder": "Hãy ghi hướng dẫn kiểm tra của cửa hàng",
     "saving": "Đang lưu…",
-    "translationsHint": "Nếu để trống bản dịch, nội dung tiếng Hàn được hiển thị."
+    "translationsHint": "Nếu để trống bản dịch, nội dung tiếng Hàn được hiển thị.",
+    "translationsToggle": "Hướng dẫn theo ngôn ngữ khác"
   },
   "categories": {
     "개인위생": "Vệ sinh cá nhân",
@@ -86,7 +87,7 @@
     "dragAria": "Kéo để đổi thứ tự",
     "categoryAria": "Phân loại",
     "labelAria": "Nội dung kiểm tra",
-    "labelPlaceholder": "Nội dung kiểm tra (VD: Kiểm tra nhiệt độ tủ lạnh dưới 5℃)",
+    "labelPlaceholder": "Nội dung tiếng Hàn (VD: 냉장고 온도 5℃ 이하 확인)",
     "add": "Thêm",
     "autoSave": "Khi sửa nội dung, hệ thống tự lưu khi bạn rời khỏi ô.",
     "autoSaveStrong": "Hồ sơ đã gửi sẽ không bị thay đổi",

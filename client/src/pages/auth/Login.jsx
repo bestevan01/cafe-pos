@@ -370,6 +370,9 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
 
                 /* 패스키 버튼은 문구가 길어 lg 폰트(1.2rem)면 좁은 화면(예: iPhone SE 375px)에서 좌우 패딩을 먹는다 → 폰트만 축소(높이는 유지) */
                 .login-card .login-passkey { font-size: 1rem; }
+                /* 영어·베트남어는 문구가 더 길다. 한 줄에 안 들어가면 버튼 밖으로 넘치지 않고 안에서 줄바꿈한다. */
+                .login-card .login-passkey { white-space: normal; line-height: 1.3; text-align: center; padding-left: 16px; padding-right: 16px; }
+                .login-card .login-passkey .ui-btn-icon { flex-shrink: 0; }
                 @media (max-width: 400px) {
                     .login-card .login-passkey { font-size: 0.85rem; }
                 }

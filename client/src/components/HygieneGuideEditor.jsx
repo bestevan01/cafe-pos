@@ -104,7 +104,7 @@ function HygieneGuideEditor() {
                 aria-expanded={showTr}
                 onClick={() => setShowTr((v) => !v)}
             >
-                🌐 {tc('translations.toggle')}
+                🌐 {t('guide.translationsToggle')}
             </button>
             {showTr && (
                 <>

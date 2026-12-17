@@ -115,8 +115,8 @@
     "day": "Ngày {{n}}"
   },
   "translations": {
-    "toggle": "Tên bằng ngôn ngữ khác",
-    "aria": "Tên bằng ngôn ngữ khác của {{name}}",
+    "toggle": "Tên theo ngôn ngữ khác",
+    "aria": "Tên theo ngôn ngữ khác của {{name}}",
     "en": "Tiếng Anh (trống = tiếng Hàn)",
     "vi": "Tiếng Việt (trống = tiếng Hàn)",
     "saveFailed": "Không lưu được bản dịch.",
